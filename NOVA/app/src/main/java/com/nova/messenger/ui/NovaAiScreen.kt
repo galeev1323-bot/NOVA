@@ -100,9 +100,14 @@ fun NovaAiScreen(onBack: () -> Unit) {
                         val response=withContext(Dispatchers.IO) {
                             val loaded=Llama.loadModel(modelPath=modelFile.absolutePath,config=LlamaConfig(contextSize=2048,threads=2))
                             try {
-                                val prior=history.dropLast(1).takeLast(6).joinToString("\n") { (q,a) -> "Пользователь: $q\nАссистент: $a" }
-                                val fullPrompt=(if(prior.isBlank()) "" else "$prior\n")+ "Пользователь: $userPrompt\nАссистент:"
-                                Llama.complete(loaded,prompt=fullPrompt,systemPrompt="Ты локальный помощник NOVA. Отвечай на русском языке, ясно и безопасно.",maxTokens=256).text
+                                // Pass the user's actual message as the prompt. The library applies
+                                // the model's chat template; don't nest pseudo role labels inside it.
+                                Llama.complete(
+                                    loaded,
+                                    prompt=userPrompt,
+                                    systemPrompt="Ты локальный помощник NOVA. Отвечай по-русски, понятно и по существу. Не повторяй запрос. Если не знаешь ответ, честно скажи.",
+                                    maxTokens=192
+                                ).text
                             } finally { Llama.releaseModel(loaded) }
                         }
                         history=history.dropLast(1)+(userPrompt to response.trim())
