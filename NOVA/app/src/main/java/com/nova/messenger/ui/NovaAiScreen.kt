@@ -56,7 +56,8 @@ fun NovaAiScreen(onBack: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     var chosenFile by remember { mutableStateOf("") }
     var generating by remember { mutableStateOf(false) }
-    var modelMenu by remember { mutableStateOf(false) }\n    var showClearDialog by remember { mutableStateOf(false) }
+    var modelMenu by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
 
     val modelsDir = remember(context) {
         File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "NOVA/models").apply { mkdirs() }
@@ -121,7 +122,8 @@ fun NovaAiScreen(onBack: () -> Unit) {
             },modifier=Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Send,null); Spacer(Modifier.width(8.dp)); Text(if(generating) "Генерация…" else "Отправить")
             }
-            if(generating) LinearProgressIndicator(Modifier.fillMaxWidth())\n            if(showClearDialog) AlertDialog(onDismissRequest={showClearDialog=false}, title={Text("Очистить чат?")}, text={Text("Все сообщения в этом окне будут удалены.")}, confirmButton={TextButton(onClick={history=emptyList();showClearDialog=false}){Text("Очистить")}}, dismissButton={TextButton(onClick={showClearDialog=false}){Text("Отмена")}})
+            if(generating) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(showClearDialog) AlertDialog(onDismissRequest={showClearDialog=false}, title={Text("Очистить чат?")}, text={Text("Все сообщения в этом окне будут удалены.")}, confirmButton={TextButton(onClick={history=emptyList();showClearDialog=false}){Text("Очистить")}}, dismissButton={TextButton(onClick={showClearDialog=false}){Text("Отмена")}})
         } else {
             Text("Модели запускаются прямо на устройстве. Для работы нужен запас RAM; начинай с 0.5B.", color=MaterialTheme.colorScheme.onSurfaceVariant)
             if(downloadMessage.isNotBlank()) Text(downloadMessage,color=MaterialTheme.colorScheme.primary)
