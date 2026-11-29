@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
@@ -17,6 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.ffmpegkit.llama.Llama
+import dev.ffmpegkit.llama.LlamaConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private data class LocalModel(
@@ -29,43 +33,33 @@ private data class LocalModel(
 )
 
 private val localModels = listOf(
-    LocalModel(
-        "qwen05", "Qwen 2.5 · 0.5B · Q4_K_M",
-        "Компактная модель для простых запросов и экспериментов.",
-        "~400 МБ",
-        "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
-        "Qwen2.5-0.5B-Instruct-Q4_K_M.gguf"
-    ),
-    LocalModel(
-        "qwen15", "Qwen 2.5 · 1.5B · Q4_K_M",
-        "Более крупная модель; потребует больше памяти и ресурсов.",
-        "~1 ГБ",
-        "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
-        "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
-    ),
-    LocalModel(
-        "qwen3", "Qwen 2.5 · 3B · Q4_K_M",
-        "Экспериментальный вариант для устройств с достаточной памятью.",
-        "~2 ГБ",
-        "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf",
-        "Qwen2.5-3B-Instruct-Q4_K_M.gguf"
-    )
+    LocalModel("qwen05", "Qwen 2.5 · 0.5B · Q4_K_M", "Компактная модель для простых запросов.", "~400 МБ",
+        "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf", "Qwen2.5-0.5B-Instruct-Q4_K_M.gguf"),
+    LocalModel("qwen15", "Qwen 2.5 · 1.5B · Q4_K_M", "Более крупная модель, требующая больше памяти.", "~1 ГБ",
+        "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"),
+    LocalModel("qwen3", "Qwen 2.5 · 3B · Q4_K_M", "Для устройств с достаточной свободной RAM.", "~2 ГБ",
+        "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf", "Qwen2.5-3B-Instruct-Q4_K_M.gguf")
 )
 
 @Composable
 fun NovaAiScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val downloadManager = remember { context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
+    val scope = rememberCoroutineScope()
     var prompt by remember { mutableStateOf("") }
     var history by remember { mutableStateOf(listOf<Pair<String,String>>()) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var downloadMessage by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
+    var chosenFile by remember { mutableStateOf("") }
+    var generating by remember { mutableStateOf(false) }
+    var modelMenu by remember { mutableStateOf(false) }
 
     val modelsDir = remember(context) {
         File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "NOVA/models").apply { mkdirs() }
     }
-    val files = remember(refresh, modelsDir) { modelsDir.listFiles()?.filter { it.isFile } ?: emptyList() }
+    val files = remember(refresh, modelsDir) { modelsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".gguf") } ?: emptyList() }
+    LaunchedEffect(files, chosenFile) { if (chosenFile.isBlank() || files.none { it.name == chosenFile }) chosenFile = files.firstOrNull()?.name ?: "" }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Header("NOVA AI", onBack=onBack)
@@ -74,70 +68,79 @@ fun NovaAiScreen(onBack: () -> Unit) {
             Tab(selectedTab == 1, { selectedTab = 1 }, text = { Text("Модели") })
         }
         if (selectedTab == 0) {
-            Text("AI-чат пока не подключён к движку инференса. Загруженные файлы моделей пока нельзя запускать.", color=MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
+            if (files.isEmpty()) {
+                Text("Сначала скачай GGUF-модель во вкладке «Модели».", color=MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Box {
+                    OutlinedButton(onClick={ modelMenu=true }, modifier=Modifier.fillMaxWidth()) { Text("Модель: $chosenFile") }
+                    DropdownMenu(expanded=modelMenu,onDismissRequest={modelMenu=false}) {
+                        files.forEach { f -> DropdownMenuItem(text={Text(f.name)},onClick={chosenFile=f.name;modelMenu=false}) }
+                    }
+                }
+            }
             LazyColumn(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(history) { (q,a) ->
                     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                        Text("Запрос",fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold)
-                        Text(q)
+                        Text(q, fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold)
                         HorizontalDivider(Modifier.padding(vertical=8.dp))
                         Text(a)
                     } }
                 }
             }
-            OutlinedTextField(prompt,{prompt=it},modifier=Modifier.fillMaxWidth(),label={Text("Напиши запрос")},minLines=2)
-            Button(onClick={
-                if(prompt.isNotBlank()) {
-                    history=history+(prompt.trim() to "Движок локальной модели ещё не подключён. Этот экран пока не генерирует ответы.")
-                    prompt=""
-                }
-            }, modifier=Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Send,null); Spacer(Modifier.width(8.dp)); Text("Отправить") }
-        } else {
-            Text("Файлы скачиваются в память приложения. Для запуска моделей потребуется совместимый движок и свободная RAM.", color=MaterialTheme.colorScheme.onSurfaceVariant)
-            if (downloadMessage.isNotBlank()) Text(downloadMessage, color=MaterialTheme.colorScheme.primary)
-            LazyColumn(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                items(localModels, key={it.id}) { model ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(model.title, style=MaterialTheme.typography.titleMedium)
-                            Text(model.size, style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.height(6.dp))
-                            Text(model.description)
-                            Spacer(Modifier.height(8.dp))
-                            val existing = File(modelsDir, model.fileName)
-                            if (existing.exists()) {
-                                Text("Файл скачан: ${existing.length()/1024/1024} МБ")
-                                OutlinedButton(onClick={ existing.delete(); refresh++ }) {
-                                    Icon(Icons.Rounded.DeleteOutline, null); Spacer(Modifier.width(6.dp)); Text("Удалить файл")
-                                }
-                            } else {
-                                Button(onClick={
-                                    try {
-                                        val request = DownloadManager.Request(Uri.parse(model.url))
-                                            .setTitle("NOVA AI · ${model.title}")
-                                            .setDescription("Загрузка модели GGUF")
-                                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                            .setAllowedOverMetered(true)
-                                            .setAllowedOverRoaming(false)
-                                            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "NOVA/models/${model.fileName}")
-                                        downloadManager.enqueue(request)
-                                        downloadMessage = "Загрузка начата. Статус отображается в уведомлениях Android."
-                                    } catch (e: Exception) {
-                                        downloadMessage = "Не удалось начать загрузку: ${e.localizedMessage ?: "ошибка"}"
-                                    }
-                                }) {
-                                    Icon(Icons.Rounded.Download, null); Spacer(Modifier.width(6.dp)); Text("Скачать")
-                                }
-                            }
+            OutlinedTextField(prompt,{prompt=it},modifier=Modifier.fillMaxWidth(),label={Text("Запрос к локальному ИИ")},minLines=2,enabled=!generating)
+            Button(enabled=!generating && prompt.isNotBlank() && chosenFile.isNotBlank(),onClick={
+                val userPrompt=prompt.trim()
+                val modelFile=File(modelsDir,chosenFile)
+                prompt=""
+                generating=true
+                history=history+(userPrompt to "Загрузка модели и генерация…")
+                scope.launch {
+                    var model: Any? = null
+                    try {
+                        val response=withContext(Dispatchers.IO) {
+                            val loaded=Llama.loadModel(modelPath=modelFile.absolutePath,config=LlamaConfig(contextSize=2048,threads=2))
+                            try {
+                                val prior=history.dropLast(1).takeLast(6).joinToString("\n") { (q,a) -> "Пользователь: $q\nАссистент: $a" }
+                                val fullPrompt=(if(prior.isBlank()) "" else "$prior\n")+ "Пользователь: $userPrompt\nАссистент:"
+                                Llama.complete(loaded,prompt=fullPrompt,systemPrompt="Ты локальный помощник NOVA. Отвечай на русском языке, ясно и безопасно.",maxTokens=256).text
+                            } finally { Llama.releaseModel(loaded) }
                         }
-                    }
+                        history=history.dropLast(1)+(userPrompt to response.trim())
+                    } catch (e: Exception) {
+                        history=history.dropLast(1)+(userPrompt to "Ошибка локального запуска: ${e.message ?: "неизвестная ошибка"}. Попробуй модель меньшего размера.")
+                    } finally { generating=false }
                 }
-                item {
-                    Text("Загруженные файлы", style=MaterialTheme.typography.titleMedium)
-                    if(files.isEmpty()) Text("Пока нет сохранённых моделей.")
-                    files.forEach { f -> Text("• ${f.name} · ${f.length()/1024/1024} МБ") }
+            },modifier=Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Send,null); Spacer(Modifier.width(8.dp)); Text(if(generating) "Генерация…" else "Отправить")
+            }
+            if(generating) LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            Text("Модели запускаются прямо на устройстве. Для работы нужен запас RAM; начинай с 0.5B.", color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(downloadMessage.isNotBlank()) Text(downloadMessage,color=MaterialTheme.colorScheme.primary)
+            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                items(localModels,key={it.id}) { model ->
+                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+                        Text(model.title,style=MaterialTheme.typography.titleMedium)
+                        Text(model.size,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(6.dp)); Text(model.description); Spacer(Modifier.height(8.dp))
+                        val existing=File(modelsDir,model.fileName)
+                        if(existing.exists()) {
+                            Text("Файл скачан: ${existing.length()/1024/1024} МБ")
+                            OutlinedButton(onClick={existing.delete();refresh++}) { Icon(Icons.Rounded.DeleteOutline,null);Spacer(Modifier.width(6.dp));Text("Удалить") }
+                        } else {
+                            Button(onClick={
+                                try {
+                                    val request=DownloadManager.Request(Uri.parse(model.url)).setTitle("NOVA AI · ${model.title}")
+                                        .setDescription("Загрузка модели GGUF").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                        .setAllowedOverMetered(true).setAllowedOverRoaming(false)
+                                        .setDestinationInExternalFilesDir(context,Environment.DIRECTORY_DOWNLOADS,"NOVA/models/${model.fileName}")
+                                    downloadManager.enqueue(request);downloadMessage="Загрузка началась. После завершения вернись сюда."
+                                } catch(e:Exception) { downloadMessage="Не удалось начать загрузку: ${e.localizedMessage ?: "ошибка"}" }
+                            }) { Icon(Icons.Rounded.Download,null);Spacer(Modifier.width(6.dp));Text("Скачать") }
+                        }
+                    } }
                 }
+                item { Text("Файлы модели:"); if(files.isEmpty()) Text("Пока нет скачанных моделей.") else files.forEach { Text("• ${it.name} · ${it.length()/1024/1024} МБ") } }
             }
         }
     }
