@@ -2,6 +2,7 @@ package com.nova.messenger.ui
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,60 +47,62 @@ class ChatsViewModel : ViewModel() {
 fun ChatsTab(nav: NavHostController) {
     val vm: ChatsViewModel = viewModel()
     val chats by vm.chats.collectAsState()
-    val shown = chats.filter { vm.query.isBlank() || (it.title ?: "").contains(vm.query, true) }
+    var filter by remember { mutableIntStateOf(0) }
+    val shown = chats.filter { chat ->
+        (vm.query.isBlank() || (chat.title ?: "").contains(vm.query, true)) &&
+        (filter == 0 || (filter == 1 && !chat.isGroup) || (filter == 2 && chat.isGroup))
+    }
     Column(Modifier.fillMaxSize()) {
-        Header("NOVA", actions = {
-            IconButton({ vm.searching = !vm.searching; if (!vm.searching) vm.onQuery("") }) {
-                Icon(if (vm.searching) Icons.Rounded.Close else Icons.Rounded.Search, "Поиск")
-            }
+        Header("Чаты", actions = {
+            IconButton({ vm.searching = !vm.searching; if (!vm.searching) vm.onQuery("") }) { Icon(if(vm.searching) Icons.Rounded.Close else Icons.Rounded.Search, "Поиск") }
+            IconButton({ nav.navigate("settings/privacy") }) { Icon(Icons.Rounded.MoreVert, "Меню") }
         })
-        AnimatedVisibility(vm.searching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            NovaField(vm.query, vm::onQuery, "Поиск по чатам и сообщениям", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), leading = Icons.Rounded.Search)
+        Surface(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.65f)) {
+            NovaField(vm.query, vm::onQuery, "Поиск", Modifier.padding(horizontal=8.dp), leading=Icons.Rounded.Search)
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
-            items(shown, key = { it.id }) { c -> ChatRow(c, Modifier.animateItem()) { nav.navigate("chat/${c.id}") } }
-            if (vm.results.isNotEmpty()) {
-                item { Text("Сообщения", Modifier.padding(16.dp, 12.dp), color = Cyan, fontWeight = FontWeight.SemiBold) }
-                items(vm.results, key = { "m" + it.id }) { m ->
-                    val t = chats.firstOrNull { it.id == m.chatId }?.title ?: "Чат"
-                    Column(Modifier.fillMaxWidth().clickable { nav.navigate("chat/${m.chatId}") }.padding(16.dp, 8.dp)) {
-                        Text(t, fontWeight = FontWeight.SemiBold)
-                        Text(m.body ?: "", maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            listOf("Все","Личные","Группы").forEachIndexed { index,label ->
+                FilterChip(selected=filter==index,onClick={filter=index},label={Text(label)},shape=RoundedCornerShape(18.dp))
+            }
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(bottom=12.dp)) {
+            items(shown,key={it.id}) { chat -> ChatRow(chat,Modifier.animateItem()){nav.navigate("chat/${chat.id}")} }
+            if(vm.results.isNotEmpty()){
+                item { Text("Найденные сообщения",Modifier.padding(16.dp),fontWeight=FontWeight.SemiBold) }
+                items(vm.results,key={"m"+it.id}){m->
+                    val title=chats.firstOrNull{it.id==m.chatId}?.title ?: "Чат"
+                    Column(Modifier.fillMaxWidth().clickable{nav.navigate("chat/${m.chatId}")}.padding(horizontal=18.dp,vertical=10.dp)){
+                        Text(title,fontWeight=FontWeight.SemiBold)
+                        Text(m.body ?: "",maxLines=2,overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            if (shown.isEmpty() && vm.results.isEmpty()) item {
-                EmptyState("Пока нет чатов", "Найдите людей во вкладке «Контакты» и напишите первое сообщение")
-            }
+            if(shown.isEmpty()&&vm.results.isEmpty()) item { EmptyState("Пока нет чатов","Найдите людей во вкладке «Контакты» и напишите первое сообщение") }
         }
     }
 }
 
 @Composable
 private fun ChatRow(c: Chat, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp).clip(RoundedCornerShape(18.dp))
-            .pressScale(onClick = onClick).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Avatar(c.avatarUrl, c.title ?: "?", 52.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(c.title ?: "Чат", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(c.lastBody ?: "Нет сообщений", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+    Row(modifier.fillMaxWidth().clickable(onClick=onClick).padding(horizontal=18.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+        Box {
+            Avatar(c.avatarUrl,c.title ?: "?",58.dp)
+            if(c.unread>0) Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).border(2.dp,MaterialTheme.colorScheme.background,CircleShape))
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(fmtTime(c.lastAt), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (c.unread > 0) {
-                Spacer(Modifier.height(6.dp))
-                Box(Modifier.defaultMinSize(22.dp, 22.dp).clip(CircleShape).background(NovaGradient).padding(horizontal = 6.dp), Alignment.Center) {
-                    Text(if (c.unread > 99) "99+" else c.unread.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+            Text(c.title ?: "Чат",fontWeight=FontWeight.SemiBold,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(c.lastBody ?: "Нет сообщений",color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(fmtTime(c.lastAt),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(c.unread>0) Box(Modifier.defaultMinSize(minWidth=22.dp,minHeight=22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal=6.dp),Alignment.Center) {
+                Text(if(c.unread>99)"99+" else c.unread.toString(),color=MaterialTheme.colorScheme.onPrimary,fontSize=12.sp,fontWeight=FontWeight.Bold)
             }
         }
     }
 }
-
 // ======================= КОНТАКТЫ =======================
 class ContactsViewModel : ViewModel() {
     var query by mutableStateOf(""); var users by mutableStateOf<List<Profile>>(emptyList())
