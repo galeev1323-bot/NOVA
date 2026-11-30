@@ -132,16 +132,18 @@ fun TabsScreen(nav: NavHostController) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)) {
-                items.forEachIndexed { i, it ->
-                    val sc by animateFloatAsState(if (tab == i) 1.2f else 1f, spring(0.5f, 400f), label = "tabScale")
-                    NavigationBarItem(
-                        selected = tab == i, onClick = { tab = i },
-                        icon = { Icon(it.icon, it.label, Modifier.scale(sc)) },
-                        label = { Text(it.label, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Cyan, selectedTextColor = Cyan, indicatorColor = MaterialTheme.colorScheme.primaryContainer),
-                    )
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), tonalElevation = 6.dp, shadowElevation = 12.dp, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
+                    Row(Modifier.padding(horizontal = 6.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        items.forEachIndexed { i, item ->
+                            val selected = tab == i
+                            val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "navScale")
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { tab = i }.scale(scale).background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f) else Color.Transparent).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(item.icon, item.label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                                Text(item.label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
         },
