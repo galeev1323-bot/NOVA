@@ -82,6 +82,11 @@ class SettingsStore(ctx: Context) {
     var theme by mutableStateOf(p.getString("theme", "dark") ?: "dark"); private set
     var notifications by mutableStateOf(p.getBoolean("notif", true)); private set
     var preview by mutableStateOf(p.getBoolean("preview", true)); private set
+    var chessAnalysisEnabled by mutableStateOf(p.getBoolean("chess_analysis_enabled", false)); private set
+    fun updateChessAnalysisEnabled(v: Boolean) {
+        chessAnalysisEnabled = v
+        p.edit().putBoolean("chess_analysis_enabled", v).apply()
+    }
     fun updateTheme(v: String) { theme = v; p.edit().putString("theme", v).apply() }
     fun updateNotifications(v: Boolean) { notifications = v; p.edit().putBoolean("notif", v).apply() }
     fun updatePreview(v: Boolean) { preview = v; p.edit().putBoolean("preview", v).apply() }
