@@ -221,7 +221,7 @@ fun ChessScreen(nav: NavHostController) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Подсказки Stockfish", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Режим включён владельцем. Используй подсказки для тренировки; соперник должен знать, если анализ применяется в совместной партии.",
+                                "Секретный режим Stockfish. Подсказки отображаются только на твоём устройстве и не отправляются сопернику.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
