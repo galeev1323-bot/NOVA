@@ -41,11 +41,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun NovaRoot() {
     if (!Graph.configured) { SetupNeeded(); return }
-    var splashDone by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(1800); splashDone = true }
+    var welcomeDone by rememberSaveable { mutableStateOf(false) }
     val status by Graph.client.auth.sessionStatus.collectAsState()
     val stage = when {
-        !splashDone || status is SessionStatus.Initializing -> "splash"
+        !welcomeDone -> "welcome"
+        status is SessionStatus.Initializing -> "splash"
         status is SessionStatus.Authenticated -> "main"
         else -> "auth"
     }
@@ -54,6 +54,7 @@ fun NovaRoot() {
         transitionSpec = { (fadeIn(tween(500)) + scaleIn(tween(500), initialScale = 0.96f)) togetherWith fadeOut(tween(300)) },
     ) { s ->
         when (s) {
+            "welcome" -> WelcomeClockScreen(onStart = { welcomeDone = true })
             "splash" -> SplashScreen()
             "auth" -> AuthScreen()
             else -> AppBackground { Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), Alignment.TopCenter) {
@@ -84,17 +85,120 @@ fun SplashScreen() {
         launch { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 90f)) }
         alpha.animateTo(1f, tween(700))
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy, Ink))), Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
         Canvas(Modifier.size(190.dp).scale(scale.value).rotate(rot)) {
             drawArc(
-                brush = Brush.sweepGradient(listOf(Violet, Cyan, Violet)),
+                color = Color.White.copy(alpha = 0.75f),
                 startAngle = 0f, sweepAngle = 270f, useCenter = false,
-                style = Stroke(8.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
             )
         }
         Column(Modifier.alpha(alpha.value).scale(scale.value), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("NOVA", style = TextStyle(brush = NovaGradient, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp))
-            Text("messenger", color = androidx.compose.ui.graphics.Color(0xFF9AA0B8), letterSpacing = 4.sp, fontSize = 13.sp)
+            Text("NOVA", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
+            Text("messenger", color = Color(0xFF8A8A8A), letterSpacing = 4.sp, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+fun WelcomeClockScreen(onStart: () -> Unit) {
+    var time by remember { mutableStateOf(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())) }
+    var date by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = java.util.Date()
+            time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(now)
+            date = java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(now)
+                .replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }
+            delay(1000)
+        }
+    }
+    val pulse = rememberInfiniteTransition(label = "welcome-pulse")
+    val glow by pulse.animateFloat(
+        initialValue = 0.35f, targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "glow",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2f, size.height * 0.48f)
+            drawCircle(Color.White.copy(alpha = 0.025f), size.minDimension * 0.43f, c, style = Stroke(1.dp.toPx()))
+            drawCircle(Color.White.copy(alpha = 0.04f), size.minDimension * 0.34f, c, style = Stroke(1.dp.toPx()))
+            drawLine(Color.White.copy(alpha = 0.10f), Offset(size.width * 0.08f, size.height * 0.17f), Offset(size.width * 0.92f, size.height * 0.17f), 1.dp.toPx())
+            drawLine(Color.White.copy(alpha = 0.10f), Offset(size.width * 0.08f, size.height * 0.80f), Offset(size.width * 0.92f, size.height * 0.80f), 1.dp.toPx())
+        }
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("N O V A", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("YOUR SPACE TO CONNECT", color = Color(0xFF777777), fontSize = 9.sp, letterSpacing = 2.5.sp)
+            }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(date.uppercase(java.util.Locale.getDefault()), color = Color(0xFF8A8A8A), fontSize = 10.sp, letterSpacing = 2.2.sp)
+                Spacer(Modifier.height(18.dp))
+                DotMatrixClock(time, glow)
+                Spacer(Modifier.height(22.dp))
+                Text("ВСЁ НАЧИНАЕТСЯ ЗДЕСЬ", color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp, letterSpacing = 2.sp)
+            }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    onClick = onStart,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    contentColor = Color.Black,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("НАЧАТЬ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("NOVA MESSENGER", color = Color(0xFF555555), fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DotMatrixClock(value: String, glow: Float) {
+    val glyphs = remember {
+        mapOf(
+            '0' to listOf("01110", "10001", "10011", "10101", "11001", "10001", "01110"),
+            '1' to listOf("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+            '2' to listOf("01110", "10001", "00001", "00010", "00100", "01000", "11111"),
+            '3' to listOf("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+            '4' to listOf("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
+            '5' to listOf("11111", "10000", "10000", "11110", "00001", "00001", "11110"),
+            '6' to listOf("01110", "10000", "10000", "11110", "10001", "10001", "01110"),
+            '7' to listOf("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
+            '8' to listOf("01110", "10001", "10001", "01110", "10001", "10001", "01110"),
+            '9' to listOf("01110", "10001", "10001", "01111", "00001", "00001", "01110"),
+            ':' to listOf("00000", "00100", "00100", "00000", "00100", "00100", "00000"),
+        )
+    }
+    Canvas(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 2.dp)) {
+        val cell = size.width / (value.length * 6f)
+        val radius = cell * 0.22f
+        val top = (size.height - cell * 7f) / 2f
+        var column = 0
+        value.forEach { ch ->
+            val rows = glyphs[ch] ?: glyphs['0']!!
+            rows.forEachIndexed { row, pattern ->
+                pattern.forEachIndexed { col, bit ->
+                    if (bit == '1') {
+                        drawCircle(
+                            color = Color.White.copy(alpha = glow),
+                            radius = radius,
+                            center = Offset((column + col + 0.5f) * cell, top + (row + 0.5f) * cell),
+                        )
+                    }
+                }
+            }
+            column += 6
         }
     }
 }
