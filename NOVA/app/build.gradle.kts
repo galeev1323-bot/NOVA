@@ -97,6 +97,8 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("com.android.billingclient:billing-ktx:7.1.1")
     implementation("com.github.bhlangonijr:chesslib:1.3.7")
+    // Stockfish 18 Lite: native Android engine with bundled small NNUE network (GPL-3.0)
+    implementation("fr.axl-lvy:stockfish-multiplatform-lite:0.1.1")
     // On-device GGUF inference powered by llama.cpp
     implementation("dev.ffmpegkit-maintained:llama-android:0.1.1")
 }
