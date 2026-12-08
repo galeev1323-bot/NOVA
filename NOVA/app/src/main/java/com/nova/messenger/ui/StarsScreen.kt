@@ -6,7 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.Star\nimport androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -122,7 +123,10 @@ fun StarsScreen(nav: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (busy) "Отправляем…" else "Отправить подарок") }
         HorizontalDivider(Modifier.padding(vertical = 6.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {\n            Text("История подарков", style = MaterialTheme.typography.titleLarge)\n            IconButton(onClick = { busy = true; scope.launch { runCatching { Graph.chats.refreshStars(); history = Graph.chats.myGifts(); gifts = Graph.chats.giftCatalog() }.onFailure { feedback = it.message ?: "Не удалось обновить" }; busy = false } }, enabled = !busy) { Icon(Icons.Rounded.Refresh, contentDescription = "Обновить") }\n        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("История подарков", style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = { busy = true; scope.launch { runCatching { Graph.chats.refreshStars(); history = Graph.chats.myGifts(); gifts = Graph.chats.giftCatalog() }.onFailure { feedback = it.message ?: "Не удалось обновить" }; busy = false } }, enabled = !busy) { Icon(Icons.Rounded.Refresh, contentDescription = "Обновить") }
+        }
         if (history.isEmpty()) {
             Text("Подарков пока нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
