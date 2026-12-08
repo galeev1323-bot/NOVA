@@ -180,9 +180,20 @@ fun SettingsScreen(page: String, nav: NavHostController) {
                         }
                     }
                 }
-                "theme" -> listOf("dark" to "Тёмная", "light" to "Светлая", "system" to "Как в системе").forEach { (k, l) ->
-                    Row(Modifier.fillMaxWidth().clickable { Graph.settings.updateTheme(k) }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(Graph.settings.theme == k, { Graph.settings.updateTheme(k) }); Text(l)
+                "theme" -> {
+                    Text("Выбери оформление NOVA", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf("dark" to "Тёмная", "light" to "Светлая", "system" to "Как в системе", "clock" to "Часы — супер тёмная").forEach { (k, l) ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                            .clickable { Graph.settings.updateTheme(k) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(Graph.settings.theme == k, { Graph.settings.updateTheme(k) })
+                            Column(Modifier.weight(1f)) {
+                                Text(l, fontWeight = FontWeight.Medium)
+                                if (k == "clock") Text("Глубокий чёрный фон и минималистичное оформление", fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
                 "security" -> {
