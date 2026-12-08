@@ -261,7 +261,7 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
                 Spacer(Modifier.width(6.dp))
                 val hasText = vm.text.isNotBlank()
                 val s by animateFloatAsState(if (hasText) 1.1f else 1f, spring(0.4f, 500f), label = "sendScale")
-                Box(Modifier.size(46.dp).scale(s).clip(CircleShape).background(NovaGradient).pressScale {
+                Box(Modifier.size(46.dp).scale(s).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFEAEAEA), Color(0xFFAAAAAA)))).pressScale {
                     if (hasText) vm.send()
                     else if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) vm.toggleRecord(ctx)
                     else mic.launch(Manifest.permission.RECORD_AUDIO)
@@ -332,7 +332,7 @@ private fun Bubble(ui: MsgUi, mine: Boolean, group: Boolean, sender: Profile?, m
                 Text(m.body ?: "", fontSize = 64.sp, modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onLong))
             } else Column(
                 Modifier.widthIn(max = 300.dp).clip(shape)
-                    .background(if (mine) Brush.linearGradient(listOf(Color(0xFF6D3FE0), Color(0xFF0E8CB0))) else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)))
+                    .background(if (mine) Brush.linearGradient(listOf(Color(0xFF343434), Color(0xFF242424))) else Brush.linearGradient(listOf(Color(0xFF171717), Color(0xFF171717))))
                     .combinedClickable(onClick = {}, onLongClick = onLong).padding(10.dp, 8.dp),
             ) {
                 val fg = if (mine) Color.White else MaterialTheme.colorScheme.onSurface
