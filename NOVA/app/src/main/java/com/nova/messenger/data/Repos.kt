@@ -231,6 +231,11 @@ class ChatRepo(private val c: SupabaseClient, private val db: NovaDb) {
     suspend fun myChessGames(): List<ChessGame> =
         c.postgrest.rpc("get_my_chess_games").decodeList<ChessGame>()
 
+    suspend fun chessGameMoves(gameId: String): List<ChessMoveRecord> =
+        c.postgrest.rpc("get_chess_game_moves", buildJsonObject {
+            put("p_game_id", gameId)
+        }).decodeList<ChessMoveRecord>()
+
     suspend fun acceptChessGame(gameId: String) {
         c.postgrest.rpc("accept_chess_game", buildJsonObject { put("p_game_id", gameId) })
     }
