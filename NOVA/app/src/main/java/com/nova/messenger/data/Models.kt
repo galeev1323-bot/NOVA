@@ -38,6 +38,16 @@ data class ChessGame(
 )
 
 @Serializable
+data class ChessMoveRecord(
+    val ply: Int,
+    @SerialName("player_id") val playerId: String,
+    @SerialName("move_uci") val moveUci: String,
+    @SerialName("fen_before") val fenBefore: String,
+    @SerialName("fen_after") val fenAfter: String,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
 data class GiftRecord(
     val id: String,
     @SerialName("sender_id") val senderId: String,
