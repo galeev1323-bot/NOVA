@@ -53,19 +53,66 @@ fun ChatsTab(nav: NavHostController) {
         (filter == 0 || (filter == 1 && !chat.isGroup) || (filter == 2 && chat.isGroup))
     }
     Column(Modifier.fillMaxSize()) {
-        Header("Чаты", actions = {
-            IconButton({ vm.searching = !vm.searching; if (!vm.searching) vm.onQuery("") }) { Icon(if(vm.searching) Icons.Rounded.Close else Icons.Rounded.Search, "Поиск") }
-            IconButton({ nav.navigate("settings/privacy") }) { Icon(Icons.Rounded.MoreVert, "Меню") }
-        })
-        Surface(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.65f)) {
-            NovaField(vm.query, vm::onQuery, "Поиск", Modifier.padding(horizontal=8.dp), leading=Icons.Rounded.Search)
+        Row(
+            Modifier.fillMaxWidth().padding(start=20.dp,end=14.dp,top=18.dp,bottom=12.dp),
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("NOVA", fontSize=28.sp, fontWeight=FontWeight.ExtraBold, letterSpacing=(-0.8).sp)
+                Text("Сообщения", fontSize=12.sp, color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Surface(
+                shape=CircleShape,
+                color=MaterialTheme.colorScheme.surface.copy(alpha=.62f),
+                modifier=Modifier.size(42.dp).border(1.dp, Color.White.copy(alpha=.16f), CircleShape)
+            ) {
+                IconButton({ vm.searching = !vm.searching; if (!vm.searching) vm.onQuery("") }) {
+                    Icon(if(vm.searching) Icons.Rounded.Close else Icons.Rounded.Search, "Поиск")
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape=CircleShape,
+                color=MaterialTheme.colorScheme.surface.copy(alpha=.62f),
+                modifier=Modifier.size(42.dp).border(1.dp, Color.White.copy(alpha=.16f), CircleShape)
+            ) { IconButton({ nav.navigate("settings/privacy") }) { Icon(Icons.Rounded.MoreVert, "Меню") } }
+        }
+        Surface(
+            Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp)
+                .border(1.dp, Color.White.copy(alpha=.18f), RoundedCornerShape(22.dp)),
+            shape=RoundedCornerShape(22.dp),
+            color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.48f),
+            shadowElevation=8.dp
+        ) {
+            Row(Modifier.padding(horizontal=10.dp), verticalAlignment=Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Search, null, tint=MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.TextField(
+                    value=vm.query, onValueChange=vm::onQuery,
+                    placeholder={ Text("Поиск чатов и сообщений") },
+                    modifier=Modifier.weight(1f),
+                    singleLine=true,
+                    colors=TextFieldDefaults.colors(
+                        focusedContainerColor=Color.Transparent, unfocusedContainerColor=Color.Transparent,
+                        disabledContainerColor=Color.Transparent, focusedIndicatorColor=Color.Transparent,
+                        unfocusedIndicatorColor=Color.Transparent, cursorColor=MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("Все","Личные","Группы").forEachIndexed { index,label ->
-                FilterChip(selected=filter==index,onClick={filter=index},label={Text(label)},shape=RoundedCornerShape(18.dp))
+                FilterChip(
+                    selected=filter==index,onClick={filter=index},label={Text(label)},
+                    shape=RoundedCornerShape(18.dp),
+                    colors=FilterChipDefaults.filterChipColors(
+                        selectedContainerColor=MaterialTheme.colorScheme.primary.copy(alpha=.20f),
+                        selectedLabelColor=MaterialTheme.colorScheme.primary
+                    )
+                )
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(bottom=12.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(start=9.dp,end=9.dp,bottom=14.dp)) {
             items(shown,key={it.id}) { chat -> ChatRow(chat,Modifier.animateItem()){nav.navigate("chat/${chat.id}")} }
             if(vm.results.isNotEmpty()){
                 item { Text("Найденные сообщения",Modifier.padding(16.dp),fontWeight=FontWeight.SemiBold) }
@@ -84,21 +131,29 @@ fun ChatsTab(nav: NavHostController) {
 
 @Composable
 private fun ChatRow(c: Chat, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.fillMaxWidth().clickable(onClick=onClick).padding(horizontal=18.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal=5.dp, vertical=3.dp)
+            .clip(RoundedCornerShape(21.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha=.38f))
+            .border(1.dp, Color.White.copy(alpha=.10f), RoundedCornerShape(21.dp))
+            .clickable(onClick=onClick)
+            .padding(horizontal=12.dp,vertical=11.dp),
+        verticalAlignment=Alignment.CenterVertically
+    ) {
         Box {
-            Avatar(c.avatarUrl,c.title ?: "?",58.dp)
+            Avatar(c.avatarUrl,c.title ?: "?",55.dp)
             if(c.unread>0) Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).border(2.dp,MaterialTheme.colorScheme.background,CircleShape))
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-            Text(c.title ?: "Чат",fontWeight=FontWeight.SemiBold,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Text(c.lastBody ?: "Нет сообщений",color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp)
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Text(c.title ?: "Чат",fontWeight=FontWeight.SemiBold,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(c.lastBody ?: "Нет сообщений",color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=13.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Text(fmtTime(c.lastAt),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            if(c.unread>0) Box(Modifier.defaultMinSize(minWidth=22.dp,minHeight=22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal=6.dp),Alignment.Center) {
-                Text(if(c.unread>99)"99+" else c.unread.toString(),color=MaterialTheme.colorScheme.onPrimary,fontSize=12.sp,fontWeight=FontWeight.Bold)
+        Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text(fmtTime(c.lastAt),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(c.unread>0) Box(Modifier.defaultMinSize(minWidth=21.dp,minHeight=21.dp).clip(CircleShape).background(NovaGradient).padding(horizontal=6.dp),Alignment.Center) {
+                Text(if(c.unread>99)"99+" else c.unread.toString(),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
             }
         }
     }
