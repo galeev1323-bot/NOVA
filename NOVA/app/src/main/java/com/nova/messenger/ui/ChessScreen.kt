@@ -40,6 +40,8 @@ fun ChessScreen(nav: NavHostController) {
     var reviewing by remember { mutableStateOf(false) }
     var analysisBusy by remember { mutableStateOf(false) }
     var stockfishAnalysis by remember { mutableStateOf<StockfishAnalysis?>(null) }
+    var liveHint by remember { mutableStateOf<StockfishAnalysis?>(null) }
+    var liveHintFen by remember { mutableStateOf<String?>(null) }
 
     suspend fun refresh() {
         games = Graph.chats.myChessGames()
@@ -211,6 +213,47 @@ fun ChessScreen(nav: NavHostController) {
                     Text("Сейчас ход соперника", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
+                val isMyTurn =
+                    (board.sideToMove == Side.WHITE && game.whitePlayer == myId) ||
+                    (board.sideToMove == Side.BLACK && game.blackPlayer == myId)
+                if (Graph.settings.chessAnalysisEnabled) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Подсказки Stockfish", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Режим включён владельцем. Используй подсказки для тренировки; соперник должен знать, если анализ применяется в совместной партии.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Button(
+                                onClick = {
+                                    analysisBusy = true
+                                    liveHint = null
+                                    liveHintFen = localFen
+                                    scope.launch {
+                                        runCatching { analyzeWithStockfish(localFen, depth = 14) }
+                                            .onSuccess { liveHint = it }
+                                            .onFailure { message = "Stockfish: " + (it.message ?: "ошибка анализа") }
+                                        analysisBusy = false
+                                    }
+                                },
+                                enabled = !analysisBusy && isMyTurn && !busy && localFen.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (analysisBusy) "Stockfish ищет ход…" else "Показать лучший ход")
+                            }
+                            if (!isMyTurn) {
+                                Text("Подсказка будет доступна, когда наступит твой ход.", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (liveHint != null && liveHintFen == localFen) {
+                                Text("Лучший ход: ${liveHint!!.bestMove.uppercase()}", color = MaterialTheme.colorScheme.primary)
+                                liveHint!!.lines.forEach { line ->
+                                    Text("Вариант ${line.multipv} · ${line.score}: ${line.moves.uppercase()}")
+                                }
+                            }
+                        }
+                    }
+                }
                 val blackPerspective = game.blackPlayer == myId
                 val displayedRanks = if (blackPerspective) (1..8) else (8 downTo 1)
                 val displayedFiles = if (blackPerspective) ('H' downTo 'A') else ('A'..'H')
