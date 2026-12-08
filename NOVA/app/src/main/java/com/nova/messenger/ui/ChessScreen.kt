@@ -144,7 +144,7 @@ fun ChessScreen(nav: NavHostController) {
                 reviewMoves.forEach { move ->
                     val side = if (move.ply % 2 == 1) "Белые" else "Чёрные"
                     ListItem(
-                        headlineContent = { Text((move.ply + 1) / 2 .toString() + ". " + side) },
+                        headlineContent = { Text(((move.ply + 1) / 2).toString() + ". " + side) },
                         supportingContent = { Text(move.moveUci.uppercase()) },
                         trailingContent = { Text(if (move.ply == reviewIndex) "Текущий" else "") },
                         modifier = Modifier.fillMaxWidth().clickable { reviewIndex = move.ply },
