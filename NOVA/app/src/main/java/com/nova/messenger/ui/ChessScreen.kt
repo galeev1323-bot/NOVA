@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece
@@ -125,10 +126,16 @@ fun ChessScreen(nav: NavHostController) {
                     Text("Сейчас ход соперника", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (rank in 8 downTo 1) {
+                val blackPerspective = game.blackPlayer == myId
+                val displayedRanks = if (blackPerspective) (1..8) else (8 downTo 1)
+                val displayedFiles = if (blackPerspective) ('H' downTo 'A') else ('A'..'H')
+                Column(
+                    Modifier.fillMaxWidth().widthIn(max = 560.dp).align(Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    for (rank in displayedRanks) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            for (file in 'A'..'H') {
+                            for (file in displayedFiles) {
                                 val square = Square.valueOf("$file$rank")
                                 val piece = board.getPiece(square)
                                 val isSelected = selectedSquare == square
@@ -189,8 +196,12 @@ fun ChessScreen(nav: NavHostController) {
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(piece.fanSymbol, color = if (piece == Piece.NONE) Color.Transparent else Color(0xFF161616),
-                                        style = MaterialTheme.typography.headlineSmall)
+                                    Text(
+                                        piece.fanSymbol,
+                                        color = if (piece == Piece.NONE) Color.Transparent else Color(0xFF161616),
+                                        fontSize = 40.sp,
+                                        lineHeight = 40.sp,
+                                    )
                                 }
                             }
                         }
