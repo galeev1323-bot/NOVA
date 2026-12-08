@@ -21,6 +21,7 @@ import com.github.bhlangonijr.chesslib.Side
 import com.github.bhlangonijr.chesslib.Square
 import com.github.bhlangonijr.chesslib.move.Move
 import com.nova.messenger.data.ChessGame
+import com.nova.messenger.data.ChessMoveRecord
 import com.nova.messenger.data.Graph
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,6 +35,9 @@ fun ChessScreen(nav: NavHostController) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var reviewMoves by remember { mutableStateOf<List<ChessMoveRecord>>(emptyList()) }
+    var reviewIndex by remember { mutableIntStateOf(0) }
+    var reviewing by remember { mutableStateOf(false) }
 
     suspend fun refresh() {
         games = Graph.chats.myChessGames()
@@ -114,7 +118,47 @@ fun ChessScreen(nav: NavHostController) {
         } else {
             Text("Партия · ${game.id.take(8)}", style = MaterialTheme.typography.titleLarge)
             Text(chessStatus(game.status), color = MaterialTheme.colorScheme.primary)
-            if (game.status == "pending") {
+            if (reviewing) {
+                val reviewFen = reviewMoves.getOrNull(reviewIndex - 1)?.fenAfter
+                    ?: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+                Text("Разбор партии", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (reviewMoves.isEmpty()) "Для этой партии история ходов ещё не сохранялась."
+                    else "Ход " + reviewIndex + " из " + reviewMoves.size,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ChessReviewBoard(reviewFen)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { reviewIndex = (reviewIndex - 1).coerceAtLeast(0) },
+                        enabled = reviewIndex > 0,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Назад") }
+                    OutlinedButton(
+                        onClick = { reviewIndex = (reviewIndex + 1).coerceAtMost(reviewMoves.size) },
+                        enabled = reviewIndex < reviewMoves.size,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Вперёд") }
+                }
+                Text("История ходов", style = MaterialTheme.typography.titleMedium)
+                reviewMoves.forEach { move ->
+                    val side = if (move.ply % 2 == 1) "Белые" else "Чёрные"
+                    ListItem(
+                        headlineContent = { Text((move.ply + 1) / 2 .toString() + ". " + side) },
+                        supportingContent = { Text(move.moveUci.uppercase()) },
+                        trailingContent = { Text(if (move.ply == reviewIndex) "Текущий" else "") },
+                        modifier = Modifier.fillMaxWidth().clickable { reviewIndex = move.ply },
+                    )
+                }
+                Text(
+                    "Оценки Best, Brilliant, Mistake и Blunder появятся после подключения шахматного движка. Сейчас NOVA сохраняет и воспроизводит ходы, но не выдаёт неподтверждённые оценки.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = { reviewing = false }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Вернуться к партии")
+                }
+            } else if (game.status == "pending") {
                 Text(if (game.blackPlayer == myId) "Тебя пригласили. Прими партию в списке." else "Ожидаем, пока соперник примет приглашение.")
                 OutlinedButton(onClick = { selectedId = null }) { Text("К списку партий") }
             } else if (game.status == "active") {
@@ -222,6 +266,23 @@ fun ChessScreen(nav: NavHostController) {
                 ) { Text("Сдаться") }
             } else {
                 Text("Партия завершена.")
+                OutlinedButton(
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching { Graph.chats.chessGameMoves(game.id) }
+                                .onSuccess {
+                                    reviewMoves = it
+                                    reviewIndex = 0
+                                    reviewing = true
+                                }
+                                .onFailure { message = it.message ?: "Не удалось загрузить историю ходов" }
+                            busy = false
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Разобрать партию") }
                 OutlinedButton(onClick = { selectedId = null }) { Text("К списку партий") }
             }
         }
@@ -238,4 +299,35 @@ private fun chessStatus(status: String): String = when (status) {
     "draw" -> "Ничья"
     "cancelled" -> "Отменена"
     else -> status
+}
+
+
+@Composable
+private fun ChessReviewBoard(fen: String) {
+    val board = remember(fen) { Board().apply { loadFromFen(fen) } }
+    Column(
+        Modifier.fillMaxWidth().widthIn(max = 560.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        for (rank in 8 downTo 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (file in 'A'..'H') {
+                    val piece = board.getPiece(Square.valueOf("$file$rank"))
+                    val light = ((rank + (file - 'A')) % 2 == 0)
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f)
+                            .background(if (light) Color(0xFFE8DCC7) else Color(0xFF78936A), RoundedCornerShape(3.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            piece.fanSymbol,
+                            color = if (piece == Piece.NONE) Color.Transparent else Color(0xFF161616),
+                            fontSize = 34.sp,
+                            lineHeight = 34.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
