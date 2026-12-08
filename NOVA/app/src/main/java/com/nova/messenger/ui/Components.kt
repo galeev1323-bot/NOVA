@@ -51,8 +51,8 @@ fun isDarkUi() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 @Composable
 fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val brush = if (isDarkUi()) Brush.verticalGradient(listOf(Color(0xFF111111), Ink, Color(0xFF080808)))
-    else Brush.verticalGradient(listOf(Color(0xFFFDFDFD), Color(0xFFF0F0F0)))
+    val brush = if (isDarkUi()) Brush.verticalGradient(listOf(Navy, Ink, Ink))
+    else Brush.verticalGradient(listOf(Color(0xFFEDE7FF), Color(0xFFF5F6FB)))
     Box(modifier.fillMaxSize().background(brush), content = content)
 }
 
@@ -60,7 +60,7 @@ fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.(
 fun NovaButton(text: String, modifier: Modifier = Modifier, loading: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) NovaGradient else Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF3A3A3A))))
+            .background(if (enabled) NovaGradient else Brush.linearGradient(listOf(Color(0xFF3A3F55), Color(0xFF3A3F55))))
             .pressScale(enabled && !loading, onClick),
         contentAlignment = Alignment.Center,
     ) {
