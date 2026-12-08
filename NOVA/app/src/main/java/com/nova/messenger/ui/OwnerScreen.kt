@@ -62,7 +62,7 @@ fun OwnerScreen(nav: NavHostController) {
                         Column(Modifier.weight(1f)) {
                             Text("Шахматный анализ", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Включает инструменты подсказок и разбора в тренировочном режиме. Не действует в обычных матчах.",
+                                "Включает анализ Stockfish 18 и подсказки при разборе завершённых партий. Не действует во время обычных матчей.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
