@@ -1,0 +1,85 @@
+name: Publish NOVA release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch or tag to build
+        required: true
+        default: nova-2.3.1
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Read app version
+        id: version
+        working-directory: NOVA
+        run: |
+          VERSION=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          if [ -z "$VERSION" ]; then
+            echo "Could not read versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Publishing NOVA $VERSION"
+
+      - name: Configure Supabase
+        working-directory: NOVA
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_URL and SUPABASE_ANON_KEY repository secrets are required for a public release."
+            exit 1
+          fi
+          printf 'supabase.url=%s\nsupabase.anon.key=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > local.properties
+
+      - name: Build APK
+        working-directory: NOVA
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepare release file
+        run: |
+          test -s NOVA/app/build/outputs/apk/debug/app-debug.apk
+          cp NOVA/app/build/outputs/apk/debug/app-debug.apk NOVA.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', steps.version.outputs.version) }}
+          target_commitish: ${{ inputs.source_ref || github.sha }}
+          name: NOVA ${{ steps.version.outputs.version }}
+          body: |
+            ## NOVA ${{ steps.version.outputs.version }}
+
+            Скачать APK можно из раздела **Assets** ниже.
+
+            Установка: скачайте `NOVA.apk` на Android-устройство и откройте файл.
+          files: NOVA.apk
+          overwrite_files: true
+          generate_release_notes: true
+          make_latest: true
