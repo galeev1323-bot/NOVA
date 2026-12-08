@@ -261,7 +261,7 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
                 Spacer(Modifier.width(6.dp))
                 val hasText = vm.text.isNotBlank()
                 val s by animateFloatAsState(if (hasText) 1.1f else 1f, spring(0.4f, 500f), label = "sendScale")
-                Box(Modifier.size(46.dp).scale(s).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFEAEAEA), Color(0xFFAAAAAA)))).pressScale {
+                Box(Modifier.size(46.dp).scale(s).clip(CircleShape).background(NovaGradient).pressScale {
                     if (hasText) vm.send()
                     else if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) vm.toggleRecord(ctx)
                     else mic.launch(Manifest.permission.RECORD_AUDIO)
