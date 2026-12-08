@@ -51,9 +51,26 @@ fun isDarkUi() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 @Composable
 fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val brush = if (isDarkUi()) Brush.verticalGradient(listOf(Navy, Ink, Ink))
-    else Brush.verticalGradient(listOf(Color(0xFFEDE7FF), Color(0xFFF5F6FB)))
-    Box(modifier.fillMaxSize().background(brush), content = content)
+    val dark = isDarkUi()
+    val brush = if (dark) Brush.linearGradient(listOf(Color(0xFF171A2A), Ink, Color(0xFF101A27)))
+    else Brush.linearGradient(listOf(Color(0xFFE7E9F8), Color(0xFFF5F7FC), Color(0xFFE6F4F7)))
+    Box(modifier.fillMaxSize().background(brush)) {
+        Box(Modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                if (dark) listOf(Color(0x447A70FF), Color.Transparent)
+                else listOf(Color(0x337F79FF), Color.Transparent),
+                radius = 900f
+            )
+        ))
+        Box(Modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                if (dark) listOf(Color(0x3335C9D5), Color.Transparent)
+                else listOf(Color(0x2240BFCB), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset.Infinite,
+                radius = 1000f
+            )
+        ), content = content)
+    }
 }
 
 @Composable
