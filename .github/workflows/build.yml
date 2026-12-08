@@ -1,7 +1,7 @@
-name: Build NOVA 2.3.1
+name: Build NOVA 2.4.0
 
 concurrency:
-  group: nova-2.3.1-build
+  group: nova-2.4.0-build
   cancel-in-progress: true
 
 on:
@@ -42,7 +42,7 @@ jobs:
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: nova-2.3.1-debug-apk
+          name: nova-2.4.0-debug-apk
           path: NOVA/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Detect release signing configuration
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.release-signing.outputs.available == 'true'
         with:
-          name: nova-2.3.1-release
+          name: nova-2.4.0-release
           path: |
             NOVA/app/build/outputs/apk/release/*.apk
             NOVA/app/build/outputs/bundle/release/*.aab
