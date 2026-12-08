@@ -56,6 +56,29 @@ fun OwnerScreen(nav: NavHostController) {
                     }
                 }
             }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Шахматный анализ", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Включает инструменты подсказок и разбора в тренировочном режиме. Не действует в обычных матчах.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = Graph.settings.chessAnalysisEnabled,
+                            onCheckedChange = { Graph.settings.updateChessAnalysisEnabled(it) },
+                        )
+                    }
+                    Text(
+                        if (Graph.settings.chessAnalysisEnabled) "Анализ включён" else "Анализ выключен",
+                        color = if (Graph.settings.chessAnalysisEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
             Text("Начислить звёзды пользователю", style = MaterialTheme.typography.titleMedium)
             OutlinedButton(
                 onClick = {
