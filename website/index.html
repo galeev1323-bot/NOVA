@@ -1,32 +1,74 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="NOVA — мессенджер для общения, историй, игр и умного помощника."><title>NOVA — общение без границ</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="NOVA — официальный сайт Android-мессенджера. Скачать последнюю версию и посмотреть историю обновлений.">
+<title>NOVA — версии приложения</title>
 <style>
-:root{--bg:#090d18;--panel:#111a2b;--text:#eef3ff;--muted:#a9b5ce;--accent:#8b7bff;--a2:#48d6c6}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#263264 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif}a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 24px}header{padding:24px 0;display:flex;justify-content:space-between;align-items:center}nav{display:flex;gap:24px;color:var(--muted)}.logo{font-size:24px;font-weight:850;letter-spacing:2px}.logo span{color:var(--a2)}.btn{display:inline-block;background:linear-gradient(120deg,var(--accent),var(--a2));color:#08111d;padding:12px 20px;border-radius:14px;font-weight:800}.hero{padding:90px 0 70px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}.hero h1{font-size:clamp(42px,6vw,72px);line-height:1.05;margin:14px 0}.hero p{color:var(--muted);font-size:19px;max-width:600px}.tag{color:var(--a2);font-weight:700}.mock{border:1px solid #293754;border-radius:30px;padding:24px;background:linear-gradient(145deg,#17233a,#0c1323);box-shadow:0 35px 100px #0007}.bubble{padding:13px 17px;border-radius:18px;margin:12px 0;max-width:80%;background:#253451}.bubble.mine{margin-left:auto;background:linear-gradient(120deg,#7369d9,#328e99)}.section{padding:70px 0}.section h2{font-size:36px;margin:0 0 12px}.lead{color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}.card{background:var(--panel);border:1px solid #26334b;padding:22px;border-radius:20px}.card h3{margin:8px 0}.card p{color:var(--muted)}.icon{font-size:26px}.cta{background:linear-gradient(120deg,#282750,#155c65);padding:38px;border-radius:28px}.foot{border-top:1px solid #273149;color:var(--muted);padding:30px 0}.pill{display:inline-block;border:1px solid #354769;border-radius:99px;padding:5px 12px;color:var(--muted);margin:4px}@media(max-width:800px){nav{display:none}.hero{grid-template-columns:1fr;padding-top:55px}.cards{grid-template-columns:1fr 1fr}}@media(max-width:520px){.cards{grid-template-columns:1fr}.wrap{padding:0 17px}}
-
-/* NOVA motion system */
-html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{overflow-x:hidden}
-.btn{transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;box-shadow:0 8px 26px #48d6c622}
-.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 12px 32px #48d6c644}
-.btn:active{transform:scale(.97)}
-.card{transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
-.card:hover{transform:translateY(-6px);border-color:#697bd0;box-shadow:0 18px 38px #0004}
-.mock{animation:float 7s ease-in-out infinite;position:relative;overflow:hidden}
-.mock:before{content:'';position:absolute;inset:-60%;background:linear-gradient(115deg,transparent 42%,#ffffff0d 50%,transparent 58%);animation:shine 9s linear infinite;pointer-events:none}
-.bubble{animation:pop .5s cubic-bezier(.2,.8,.2,1) both;transition:transform .2s ease}
-.bubble:hover{transform:translateY(-2px)}
-.bubble:nth-child(2){animation-delay:.15s}.bubble:nth-child(3){animation-delay:.3s}.bubble:nth-child(4){animation-delay:.45s}.bubble:nth-child(5){animation-delay:.6s}
-.pill{transition:background .2s ease,color .2s ease,border-color .2s ease}.pill:hover{background:#263a54;color:var(--text);border-color:var(--a2)}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-@keyframes shine{0%{transform:translateX(-35%) rotate(8deg)}100%{transform:translateX(35%) rotate(8deg)}}
-@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-</style></head>
-<body><div class="wrap"><header><a class="logo" href="#">N<span>O</span>VA</a><nav><a href="#features">Возможности</a><a href="#privacy">Приватность</a><a href="#ai">NOVA AI</a><a href="#download">Скачать</a></nav><a class="btn" href="#download">Попробовать</a></header>
-<section class="hero"><div><div class="tag">НОВОЕ ПОКОЛЕНИЕ ОБЩЕНИЯ</div><h1>Твои чаты.<br>Твои правила.</h1><p>NOVA объединяет сообщения, истории, игры, умные инструменты и персональное оформление в одном пространстве.</p><a class="btn" href="#features">Открыть возможности</a><div style="margin-top:24px"><span class="pill">Чаты</span><span class="pill">Истории</span><span class="pill">AI</span><span class="pill">Игры</span></div></div><div class="mock"><div style="font-weight:800;margin-bottom:20px">NOVA · Демонстрация</div><div class="bubble">Привет! Ты уже в NOVA?</div><div class="bubble mine">Да! Здесь можно всё настроить.</div><div class="bubble">Посмотри мои истории и отправь реакцию ✨</div><div class="bubble mine">Всё готово!</div><div style="margin-top:25px;border:1px solid #30405c;border-radius:15px;padding:12px;color:#a9b5ce">Сообщение…　➤</div></div></section>
-<section class="section" id="features"><h2>Всё необходимое — внутри</h2><p class="lead">Общение, организация и развлечения в одном приложении.</p><div class="cards">
-<div class="card"><div class="icon">💬</div><h3>Умные чаты</h3><p>Закрепления, реакции, отложенные сообщения, папки и избранное.</p></div><div class="card"><div class="icon">📷</div><h3>Истории</h3><p>Редактор, текст, рисунки, приватность и просмотры.</p></div><div class="card"><div class="icon">🎁</div><h3>Подарки</h3><p>Подарки, Stars и коллекции в профиле.</p></div><div class="card"><div class="icon">🎮</div><h3>Игры</h3><p>Мини-игры прямо в переписке, включая шахматы.</p></div><div class="card"><div class="icon">🗂️</div><h3>Медиа и файлы</h3><p>Удобная галерея ссылок, фото, видео, документов и аудио.</p></div><div class="card"><div class="icon">🎨</div><h3>Персонализация</h3><p>Темы, градиенты, фон и настройки уведомлений.</p></div></div></section>
-<section class="section" id="ai"><div class="cta"><h2>NOVA AI</h2><p>Помощник для перевода, кратких пересказов, идей и работы с текстом. Каталог моделей будет расширяться, включая локальные модели на устройстве.</p></div></section>
-<section class="section" id="privacy"><h2>Приватность под контролем</h2><p class="lead">Управляй тем, кто видит профиль, статус, номер, истории и может писать тебе. Поддерживаемые функции безопасности будут описаны прозрачно.</p><div class="cards"><div class="card"><h3>NOVA ID</h3><p>Публичная карточка с ником, описанием и выбранными ссылками.</p></div><div class="card"><h3>NOVA Vault</h3><p>Идея приватного хранилища. Защита и доступ будут зависеть от реализации и настроек.</p></div><div class="card"><h3>Контроль видимости</h3><p>Настройки приватности и уведомлений.</p></div></div></section>
-<section class="section" id="download"><div class="cta"><h2>Попробуй NOVA</h2><p>Сборки Android будут доступны здесь после публикации и проверки.</p><a class="btn" href="https://github.com/galeev1323-bot/NOVA/actions">Сборки на GitHub</a></div></section>
-<footer class="foot">NOVA Messenger · Независимый проект · <a href="https://github.com/galeev1323-bot/NOVA">GitHub</a></footer></div></body></html>
+:root{color-scheme:dark;--bg:#080c17;--panel:rgba(20,29,49,.78);--line:#ffffff18;--txt:#f2f5ff;--muted:#a9b5ce;--purple:#8c7cff;--cyan:#4cdec9}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -5%,#30366c 0,transparent 42%),radial-gradient(ellipse at 0% 50%,#123b48 0,transparent 35%),var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:auto;padding:0 24px}
+header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.logo{font-size:27px;font-weight:900;letter-spacing:3px}.logo span{color:var(--cyan)}nav{display:flex;gap:26px;color:var(--muted);font-size:14px}
+.hero{padding:90px 0 62px;display:grid;grid-template-columns:1.2fr .8fr;gap:42px;align-items:center}
+.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(48px,7vw,78px);line-height:1.02;letter-spacing:-3px;margin:14px 0 20px}
+.hero p{color:var(--muted);font-size:18px;max-width:590px;margin-bottom:28px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:14px;font-weight:800;background:linear-gradient(115deg,var(--purple),var(--cyan));color:#08121c;box-shadow:0 10px 32px #4cdec92b;transition:.2s}
+.btn:hover{transform:translateY(-3px);filter:brightness(1.08)}.btn.secondary{background:#ffffff0b;border:1px solid var(--line);color:var(--txt);box-shadow:none}
+.preview{border:1px solid #ffffff20;background:linear-gradient(145deg,#192642dd,#0c1426dd);border-radius:30px;padding:24px;box-shadow:0 30px 90px #0006;transform:rotate(1deg)}
+.preview-top{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:20px}.msg{padding:13px 16px;border-radius:17px;background:#ffffff10;margin:10px 0;max-width:85%}.msg.mine{margin-left:auto;background:linear-gradient(120deg,#665bd2,#247f88)}
+.section{padding:58px 0}.section h2{font-size:clamp(30px,4vw,42px);letter-spacing:-1px;margin:0 0 8px}.muted{color:var(--muted)}.version-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}
+.list{display:grid;gap:14px}.release{border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(18px);border-radius:20px;padding:22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
+.release h3{margin:0 0 4px;font-size:21px}.release p{margin:6px 0;color:var(--muted);white-space:pre-line}.meta{font-size:13px;color:var(--muted)}.tag{display:inline-block;color:var(--cyan);background:#4cdec916;border:1px solid #4cdec933;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:750;margin-left:8px}
+.empty{border:1px dashed #ffffff30;border-radius:20px;padding:28px;text-align:center;color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}.step{border:1px solid var(--line);background:#ffffff08;border-radius:18px;padding:20px}.step b{display:block;font-size:18px;margin-bottom:6px}
+footer{padding:28px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){nav{display:none}.hero{grid-template-columns:1fr;padding:60px 0 36px}.preview{max-width:520px}.release{grid-template-columns:1fr}.release .btn{width:100%}.steps{grid-template-columns:1fr}.version-head{align-items:start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="#"><span>N</span>OVA</a><nav><a href="#versions">Версии</a><a href="#install">Установка</a><a href="https://github.com/galeev1323-bot/NOVA">GitHub</a></nav><a class="btn secondary" href="#versions">Все обновления</a></header>
+<main>
+<section class="hero">
+<div><div class="eyebrow">Официальный сайт NOVA</div><h1>Общение.<br>Без лишнего.</h1><p>Здесь собраны выпуски NOVA для Android. Скачивай актуальную версию, смотри историю обновлений и узнавай, что появилось нового.</p><div class="actions"><a class="btn" id="heroDownload" href="https://github.com/galeev1323-bot/NOVA/releases/latest">↓ Скачать последнюю версию</a><a class="btn secondary" href="#versions">История версий</a></div><p class="meta" id="latestMeta">Проверяем опубликованные версии…</p></div>
+<div class="preview"><div class="preview-top"><b>NOVA Messenger</b><span>Чаты · Истории · AI</span></div><div class="msg">Привет! Ты уже в NOVA?</div><div class="msg mine">Да, установил последнюю версию.</div><div class="msg">Посмотри, что нового в обновлении.</div><div class="msg mine">Уже смотрю.</div></div>
+</section>
+<section class="section" id="versions"><div class="version-head"><div><div class="eyebrow">Центр загрузок</div><h2>Версии приложения</h2><div class="muted">Последние опубликованные релизы и архив обновлений.</div></div><a class="btn secondary" href="https://github.com/galeev1323-bot/NOVA/releases">Открыть GitHub Releases ↗</a></div><div class="list" id="releaseList"><div class="empty">Загружаем список версий…</div></div></section>
+<section class="section" id="install"><div class="eyebrow">Быстрый старт</div><h2>Как установить NOVA</h2><div class="steps"><div class="step"><b>01 · Скачай APK</b><span class="muted">Выбери последнюю версию в списке выше.</span></div><div class="step"><b>02 · Открой файл</b><span class="muted">Запусти скачанный APK на Android.</span></div><div class="step"><b>03 · Подтверди установку</b><span class="muted">Если система запросит разрешение на установку из этого источника, подтверди его.</span></div></div><p class="muted">Если обновление не устанавливается поверх старой версии, не удаляй приложение и его данные сразу. Сначала проверь, что APK подписан тем же ключом, что и предыдущая версия.</p></section>
+</main>
+<footer><span>© NOVA Messenger · Независимый проект</span><span><a href="https://github.com/galeev1323-bot/NOVA">Исходный код на GitHub</a> · Список релизов обновляется автоматически</span></footer>
+</div>
+<script>
+const API='https://api.github.com/repos/galeev1323-bot/NOVA/releases?per_page=100';
+const list=document.getElementById('releaseList');
+const meta=document.getElementById('latestMeta');
+const hero=document.getElementById('heroDownload');
+function dateLabel(value){if(!value)return 'Дата не указана';return new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'long',day:'numeric'}).format(new Date(value))}
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadReleases(){
+ try{
+  const response=await fetch(API,{headers:{'Accept':'application/vnd.github+json'}});
+  if(!response.ok)throw new Error('GitHub API: '+response.status);
+  const releases=await response.json();
+  const published=releases.filter(r=>!r.draft&&!r.prerelease);
+  if(!published.length){list.innerHTML='<div class="empty">Публичных релизов пока нет. Как только первая версия будет опубликована в GitHub Releases, она появится здесь автоматически.</div>';meta.textContent='Ожидаем публикацию первого релиза';return}
+  const latest=published[0];
+  const apk=(latest.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));
+  if(apk){hero.href=apk.browser_download_url;hero.textContent='↓ Скачать '+latest.tag_name}
+  else hero.href=latest.html_url;
+  meta.textContent='Последняя версия: '+latest.tag_name+' · '+dateLabel(latest.published_at);
+  list.innerHTML=published.map((r,i)=>{
+   const asset=(r.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));
+   const link=asset?asset.browser_download_url:r.html_url;
+   const size=asset?' · '+(asset.size/1048576).toFixed(1)+' МБ':'';
+   const notes=(r.body||'Описание обновления пока не добавлено.').slice(0,1200);
+   return '<article class="release"><div><h3>'+safeText(r.name||r.tag_name)+(i===0?'<span class="tag">Последняя</span>':'')+'</h3><div class="meta">'+safeText(r.tag_name)+' · '+dateLabel(r.published_at)+safeText(size)+'</div><p>'+safeText(notes)+'</p></div><a class="btn" href="'+safeText(link)+'">'+(asset?'↓ Скачать APK':'Открыть релиз ↗')+'</a></article>';
+  }).join('');
+ }catch(error){list.innerHTML='<div class="empty">Не удалось загрузить список версий. Открой <a href="https://github.com/galeev1323-bot/NOVA/releases"><u>GitHub Releases</u></a> — там всегда доступен архив опубликованных обновлений.</div>';meta.textContent='Список версий временно недоступен'}
+}
+loadReleases();
+</script>
+</body></html>
