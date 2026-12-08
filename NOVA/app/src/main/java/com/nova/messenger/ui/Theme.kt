@@ -6,24 +6,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-val Violet = Color(0xFF8B5CF6)
-val Cyan = Color(0xFF22D3EE)
-val Ink = Color(0xFF07080D)
-val Graphite = Color(0xFF12141C)
-val Navy = Color(0xFF0B1230)
-val CardDark = Color(0xFF1A1D29)
+val Violet = Color(0xFFE7E7E7)
+val Cyan = Color(0xFFBDBDBD)
+val Ink = Color(0xFF050505)
+val Graphite = Color(0xFF101010)
+val Navy = Color(0xFF050505)
+val CardDark = Color(0xFF191919)
 val Gold = Color(0xFFFFC857)
-val NovaGradient = Brush.linearGradient(listOf(Violet, Cyan))
+val NovaGradient = Brush.linearGradient(listOf(Color(0xFFF4F4F4), Color(0xFF858585)))
 
 private val Dark = darkColorScheme(
-    primary = Violet, secondary = Cyan, background = Ink, surface = Graphite,
-    surfaceVariant = CardDark, onBackground = Color(0xFFEDEEF5), onSurface = Color(0xFFEDEEF5),
-    onSurfaceVariant = Color(0xFF9AA0B8), primaryContainer = Color(0xFF2A2250), outline = Color(0xFF3A3F55),
+    primary = Color(0xFFEDEDED), secondary = Color(0xFFBDBDBD), background = Ink, surface = Graphite,
+    surfaceVariant = CardDark, onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
+    onSurfaceVariant = Color(0xFF929292), primaryContainer = Color(0xFF292929), outline = Color(0xFF393939),
 )
 private val Light = lightColorScheme(
-    primary = Color(0xFF6D3FE0), secondary = Color(0xFF0891B2), background = Color(0xFFF5F6FB),
-    surface = Color.White, surfaceVariant = Color(0xFFE9EBF5), onBackground = Color(0xFF14161F),
-    onSurface = Color(0xFF14161F), onSurfaceVariant = Color(0xFF5B6076), primaryContainer = Color(0xFFE4DAFF),
+    primary = Color(0xFF202020), secondary = Color(0xFF666666), background = Color(0xFFF5F5F5),
+    surface = Color.White, surfaceVariant = Color(0xFFEAEAEA), onBackground = Color(0xFF141414),
+    onSurface = Color(0xFF141414), onSurfaceVariant = Color(0xFF666666), primaryContainer = Color(0xFFE2E2E2),
 )
 
 @Composable
