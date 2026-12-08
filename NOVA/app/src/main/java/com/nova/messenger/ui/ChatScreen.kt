@@ -197,13 +197,19 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
     ChatBackground(me?.chatTheme?.takeIf { premium } ?: "default") {
         Column(Modifier.fillMaxSize()) {
             // ---- шапка ----
-            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
+                    .border(BorderStroke(0.7.dp, Color.White.copy(alpha=.16f)))
+                    .padding(horizontal=8.dp, vertical=9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
-                if (vm.peer != null) ProfileAvatar(vm.peer, 40.dp) else Avatar(chat?.avatarUrl, chat?.title ?: "?", 40.dp)
-                Spacer(Modifier.width(10.dp))
+                if (vm.peer != null) ProfileAvatar(vm.peer, 43.dp) else Avatar(chat?.avatarUrl, chat?.title ?: "?", 43.dp)
+                Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(chat?.title ?: "Чат", fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(chat?.title ?: "Чат", fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (vm.peer?.isPremium == true) { Spacer(Modifier.width(4.dp)); PremiumBadge() }
                     }
                     val sub = when {
@@ -211,7 +217,7 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
                         chat?.isGroup == true -> "группа"
                         else -> statusText(vm.peer)
                     }
-                    Text(sub, fontSize = 12.sp, color = if (vm.typing || sub == "в сети") Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(sub, fontSize = 11.sp, color = if (vm.typing || sub == "в сети") Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (chat?.isGroup == false) {
                     var menu by remember { mutableStateOf(false) }
@@ -233,7 +239,11 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
             }
             // ---- панель ответа/редактирования ----
             AnimatedVisibility(vm.replyTo != null || vm.editing != null) {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal=12.dp, vertical=5.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha=.70f))
+                    .border(1.dp, Color.White.copy(alpha=.14f), RoundedCornerShape(15.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (vm.editing != null) Icons.Rounded.Edit else Icons.AutoMirrored.Rounded.Reply, null, tint = Cyan)
                     Spacer(Modifier.width(8.dp))
                     Text((vm.editing ?: vm.replyTo)?.body ?: "[вложение]", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -247,13 +257,22 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
             }
             if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
             // ---- ввод ----
-            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ showAttach = true }) { Icon(Icons.Rounded.AttachFile, "Прикрепить") }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal=9.dp, vertical=8.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha=.76f))
+                    .border(1.dp, Color.White.copy(alpha=.20f), RoundedCornerShape(30.dp))
+                    .padding(horizontal=4.dp, vertical=4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton({ showAttach = true }) { Icon(Icons.Rounded.Add, "Прикрепить", tint=MaterialTheme.colorScheme.primary) }
                 IconButton({
                     if (premium) showStickers = !showStickers
                     else uiScope.launch { snack.showSnackbar("Эксклюзивные стикеры — в NOVA Premium") }
-                }) { Icon(if (premium) Icons.Rounded.EmojiEmotions else Icons.Rounded.Lock, "Стикеры") }
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                }) { Icon(if (premium) Icons.Rounded.EmojiEmotions else Icons.Rounded.Lock, "Стикеры", tint=MaterialTheme.colorScheme.primary) }
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.65f))
+                    .padding(horizontal = 14.dp, vertical = 11.dp)) {
                     if (vm.text.isEmpty()) Text(if (vm.recording) "● Запись... нажмите ■ для отправки" else "Сообщение", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     BasicTextField(vm.text, vm::onTextChange, Modifier.fillMaxWidth(), maxLines = 5,
                         textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp), cursorBrush = SolidColor(Cyan))
@@ -332,8 +351,15 @@ private fun Bubble(ui: MsgUi, mine: Boolean, group: Boolean, sender: Profile?, m
                 Text(m.body ?: "", fontSize = 64.sp, modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onLong))
             } else Column(
                 Modifier.widthIn(max = 300.dp).clip(shape)
-                    .background(if (mine) Brush.linearGradient(listOf(Color(0xFF343434), Color(0xFF242424))) else Brush.linearGradient(listOf(Color(0xFF171717), Color(0xFF171717))))
-                    .combinedClickable(onClick = {}, onLongClick = onLong).padding(10.dp, 8.dp),
+                    .background(
+                        if (mine) Brush.linearGradient(listOf(Color(0xFF7774FF), Color(0xFF555CE7), Color(0xFF3D86D8)))
+                        else Brush.linearGradient(listOf(
+                            MaterialTheme.colorScheme.surface.copy(alpha=.90f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.78f)
+                        ))
+                    )
+                    .border(0.7.dp, Color.White.copy(alpha=if (mine) .20f else .14f), shape)
+                    .combinedClickable(onClick = {}, onLongClick = onLong).padding(11.dp, 9.dp),
             ) {
                 val fg = if (mine) Color.White else MaterialTheme.colorScheme.onSurface
                 if (group && !mine && sender != null) Row(verticalAlignment = Alignment.CenterVertically) {
