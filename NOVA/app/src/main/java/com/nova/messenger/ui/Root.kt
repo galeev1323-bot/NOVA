@@ -240,12 +240,28 @@ fun TabsScreen(nav: NavHostController) {
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), tonalElevation = 6.dp, shadowElevation = 12.dp, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
-                    Row(Modifier.padding(horizontal = 6.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    tonalElevation = 2.dp, shadowElevation = 18.dp,
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                ) {
+                    Row(
+                        Modifier.border(1.dp, Color.White.copy(alpha=.20f), RoundedCornerShape(28.dp))
+                            .padding(horizontal = 6.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
+                    ) {
                         items.forEachIndexed { i, item ->
                             val selected = tab == i
                             val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "navScale")
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { tab = i }.scale(scale).background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f) else Color.Transparent).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                    .clickable { tab = i }.scale(scale)
+                                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f) else Color.Transparent)
+                                    .padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Icon(item.icon, item.label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
                                 Text(item.label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
