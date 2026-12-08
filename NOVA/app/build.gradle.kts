@@ -26,7 +26,7 @@ kotlin {
 
 android {
     namespace = "com.nova.messenger"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.nova.messenger"
         minSdk = 26
