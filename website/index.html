@@ -380,7 +380,7 @@
       (release.downloads||[]).forEach(download=>{
         if(download.url) links.append(makeLink(download.url,"↓ "+platformName(download.platform)));
       });
-      if(!links.children.length) links.append(make("span","muted","Сборка пока не опубликована"));
+      if(!links.children.length) links.append(release.url?makeLink(release.url,"Открыть релиз ↗"):make("span","muted","Сборка пока не опубликована"));
       bottom.append(links); article.append(bottom);
       article.addEventListener("click",()=>markSeen(release.version));
       return article;
@@ -434,19 +434,57 @@
       }
       $("#latestPlatform").textContent=(latest.platforms||[]).map(platformName).join(" · ")||"Платформы не указаны";
     }
+    function releaseChanges(body) {
+      const groups={new:[],improved:[],fixed:[]};
+      let current="new";
+      String(body||"").split(/\\r?\\n/).forEach(line=>{
+        const heading=line.trim().toLowerCase();
+        if(/исправ|fix|bug/.test(heading)) current="fixed";
+        else if(/улучш|improv|оптимиз/.test(heading)) current="improved";
+        else if(/нов|добав|feature/.test(heading)) current="new";
+        else {
+          const item=line.trim().replace(/^[-*+]\\s+/,"").replace(/^\\d+[.)]\\s+/,"");
+          if(item && item!==line.trim() || /^[-*+]\\s+/.test(line.trim()) || /^\\d+[.)]\\s+/.test(line.trim())) groups[current].push(item);
+        }
+      });
+      if(!Object.values(groups).some(items=>items.length)) groups.new.push("Подробности обновления доступны на странице релиза GitHub.");
+      return groups;
+    }
+    function fromGitHubRelease(item) {
+      const version=String(item.tag_name||item.name||"").replace(/^v/i,"").trim();
+      const parts=version.split(".").map(x=>parseInt(x,10)||0);
+      const type=parts[0]>0 && parts.slice(1).every(x=>x===0)?"major":parts[2]>0?"patch":"minor";
+      const assets=(item.assets||[]).filter(asset=>asset.browser_download_url);
+      const downloads=assets.map(asset=>{
+        const name=asset.name.toLowerCase();
+        const platform=name.endsWith(".apk")?"android":name.endsWith(".exe")||name.endsWith(".msi")?"windows":name.endsWith(".dmg")?"macos":name.endsWith(".ipa")?"ios":"other";
+        return {platform,url:asset.browser_download_url,size:asset.size};
+      }).filter(asset=>asset.platform!=="other");
+      const platforms=[...new Set(downloads.map(x=>x.platform))];
+      return {version,date:item.published_at||item.created_at,type,platforms,fileSize:assets.reduce((n,a)=>n+(a.size||0),0)||null,downloads,changes:releaseChanges(item.body),url:item.html_url};
+    }
     async function loadReleases() {
       const timeline=$("#releaseTimeline");
       try {
-        const response=await fetch(CONFIG.releasesUrl,{cache:"no-cache"});
-        if(!response.ok) throw new Error("HTTP "+response.status);
+        const response=await fetch("https://api.github.com/repos/galeev1323-bot/NOVA/releases?per_page=100",{headers:{Accept:"application/vnd.github+json"},cache:"no-cache"});
+        if(!response.ok) throw new Error("GitHub API HTTP "+response.status);
         const data=await response.json();
-        if(!Array.isArray(data.releases)) throw new Error("Некорректный формат releases.json");
-        state.releases=data.releases.filter(r=>r.version&&r.date).sort((a,b)=>compareVersions(b,a));
-        if(!state.releases.length) throw new Error("Нет опубликованных записей");
+        state.releases=data.filter(item=>!item.draft&&!item.prerelease).map(fromGitHubRelease).filter(r=>r.version&&r.date).sort((a,b)=>compareVersions(b,a));
+        if(!state.releases.length) {
+          $("#latestVersion").textContent="Релизов пока нет";
+          $("#latestMeta").replaceChildren(make("span","","Первая версия появится после публикации GitHub Release."));
+          $("#latestPlatform").textContent="Android";
+          $("#latestDownload").href=CONFIG.githubReleases;
+          $("#latestDownload").textContent="Следить за релизами ↗";
+          timeline.replaceChildren(make("div","empty glass","Публичных релизов пока нет. Здесь автоматически появятся версии и APK после публикации в GitHub Releases."));
+          $("#olderDetails").hidden=true;
+          $("#unreadNote").textContent="0 непросмотренных обновлений";
+          return;
+        }
         renderLatest(); renderTimeline();
       } catch(error) {
-        timeline.replaceChildren(make("div","empty glass","Не удалось загрузить releases.json. Проверь файл и открой сайт через веб-сервер или GitHub Pages."));
-        $("#latestVersion").textContent="Пока нет данных";
+        timeline.replaceChildren(make("div","empty glass","Не удалось получить историю релизов GitHub. Открой страницу релизов напрямую."));
+        $("#latestVersion").textContent="Нет данных";
         $("#latestDownload").href=CONFIG.githubReleases;
       }
     }
