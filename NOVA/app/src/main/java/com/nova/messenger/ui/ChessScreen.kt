@@ -38,6 +38,8 @@ fun ChessScreen(nav: NavHostController) {
     var reviewMoves by remember { mutableStateOf<List<ChessMoveRecord>>(emptyList()) }
     var reviewIndex by remember { mutableIntStateOf(0) }
     var reviewing by remember { mutableStateOf(false) }
+    var analysisBusy by remember { mutableStateOf(false) }
+    var stockfishAnalysis by remember { mutableStateOf<StockfishAnalysis?>(null) }
 
     suspend fun refresh() {
         games = Graph.chats.myChessGames()
@@ -128,6 +130,45 @@ fun ChessScreen(nav: NavHostController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 ChessReviewBoard(reviewFen)
+                if (Graph.settings.chessAnalysisEnabled) {
+                    Button(
+                        onClick = {
+                            analysisBusy = true
+                            stockfishAnalysis = null
+                            scope.launch {
+                                runCatching { analyzeWithStockfish(reviewFen, depth = 14) }
+                                    .onSuccess { stockfishAnalysis = it }
+                                    .onFailure { message = "Stockfish: " + (it.message ?: "ошибка анализа") }
+                                analysisBusy = false
+                            }
+                        },
+                        enabled = !analysisBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (analysisBusy) "Stockfish анализирует…" else "Анализировать Stockfish")
+                    }
+                    stockfishAnalysis?.let { analysis ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Stockfish 18", style = MaterialTheme.typography.titleMedium)
+                                Text("Лучший ход: " + analysis.bestMove.uppercase())
+                                analysis.lines.forEach { line ->
+                                    Text(
+                                        "Вариант ${line.multipv} · ${line.score}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                    Text(line.moves.uppercase(), style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        "Анализ Stockfish доступен после включения в меню владельца.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { reviewIndex = (reviewIndex - 1).coerceAtLeast(0) },
