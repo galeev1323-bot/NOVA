@@ -113,7 +113,12 @@ fun ChatsTab(nav: NavHostController) {
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(start=9.dp,end=9.dp,bottom=14.dp)) {
-            items(shown,key={it.id}) { chat -> ChatRow(chat,Modifier.animateItem()){nav.navigate("chat/${chat.id}")} }
+            items(shown,key={it.id}) { chat ->
+                Column {
+                    ChatRow(chat, Modifier.animateItem()) { nav.navigate("chat/${chat.id}") }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f), modifier = Modifier.padding(start = 80.dp, end = 14.dp))
+                }
+            }
             if(vm.results.isNotEmpty()){
                 item { Text("Найденные сообщения",Modifier.padding(16.dp),fontWeight=FontWeight.SemiBold) }
                 items(vm.results,key={"m"+it.id}){m->
