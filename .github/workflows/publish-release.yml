@@ -3,6 +3,10 @@ name: Publish NOVA release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - nova-2.5.0
+    paths:
+      - '.github/workflows/publish-release.yml'
     tags:
       - "v*"
 
@@ -46,19 +50,29 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "SUPABASE_URL and SUPABASE_ANON_KEY repository secrets are required for a public release."
+            echo "Supabase repository secrets are required for a public release."
             exit 1
           fi
           printf 'supabase.url=%s\nsupabase.anon.key=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > local.properties
 
-      - name: Build APK
+      - name: Build signed release APK and AAB
         working-directory: NOVA
-        run: gradle assembleDebug --no-daemon
-
-      - name: Prepare release file
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          test -s NOVA/app/build/outputs/apk/debug/app-debug.apk
-          cp NOVA/app/build/outputs/apk/debug/app-debug.apk NOVA.apk
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "Release signing secrets are missing."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nova-release.jks"
+          test -s "$RUNNER_TEMP/nova-release.jks"
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/nova-release.jks"
+          gradle assembleRelease bundleRelease --no-daemon
+          cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/NOVA.apk"
+          cp app/build/outputs/bundle/release/*.aab "$GITHUB_WORKSPACE/NOVA.aab"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -69,10 +83,13 @@ jobs:
           body: |
             ## NOVA ${{ steps.version.outputs.version }}
 
-            Скачать APK можно из раздела **Assets** ниже.
+            Подписанная Android-сборка NOVA.
+            APK предназначен для установки на Android; AAB — для публикации через Google Play.
 
-            Установка: скачайте `NOVA.apk` на Android-устройство и откройте файл.
-          files: NOVA.apk
+            Скачать файлы можно из раздела Assets ниже.
+          files: |
+            NOVA.apk
+            NOVA.aab
           overwrite_files: true
           generate_release_notes: true
           make_latest: true
