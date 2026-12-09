@@ -7,30 +7,30 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // Основная фирменная палитра NOVA — фиолетовый и бирюзовый.
-val Violet = Color(0xFF8B5CF6)
-val Cyan = Color(0xFF22D3EE)
-val Ink = Color(0xFF07080D)
-val Graphite = Color(0xFF12141C)
-val Navy = Color(0xFF0B1230)
-val CardDark = Color(0xFF1A1D29)
+val Violet = Color(0xFF3390EC)
+val Cyan = Color(0xFF58A9F5)
+val Ink = Color(0xFF0E1621)
+val Graphite = Color(0xFF17212B)
+val Navy = Color(0xFF182533)
+val CardDark = Color(0xFF202B36)
 val Gold = Color(0xFFFFC857)
 val NovaGradient = Brush.linearGradient(listOf(Violet, Cyan))
 
 private val Dark = darkColorScheme(
     primary = Violet, secondary = Cyan, background = Ink, surface = Graphite,
     surfaceVariant = CardDark, onBackground = Color(0xFFEDEEF5), onSurface = Color(0xFFEDEEF5),
-    onSurfaceVariant = Color(0xFF9AA0B8), primaryContainer = Color(0xFF2A2250), outline = Color(0xFF3A3F55),
+    onSurfaceVariant = Color(0xFF9AA0B8), primaryContainer = Color(0xFF203A52), outline = Color(0xFF2B3948),
 )
 private val Light = lightColorScheme(
-    primary = Color(0xFF6D3FE0), secondary = Color(0xFF0891B2), background = Color(0xFFF5F6FB),
+    primary = Color(0xFF3390EC), secondary = Color(0xFF2A9DDB), background = Color(0xFFF5F6FB),
     surface = Color.White, surfaceVariant = Color(0xFFE9EBF5), onBackground = Color(0xFF14161F),
-    onSurface = Color(0xFF14161F), onSurfaceVariant = Color(0xFF5B6076), primaryContainer = Color(0xFFE4DAFF),
+    onSurface = Color(0xFF14161F), onSurfaceVariant = Color(0xFF5B6076), primaryContainer = Color(0xFFDCEEFF),
 )
 private val ClockDark = darkColorScheme(
-    primary = Color(0xFFE7E7F0), secondary = Color(0xFF9B9BA8), background = Color.Black,
+    primary = Color(0xFF3390EC), secondary = Color(0xFF9BABB9), background = Color.Black,
     surface = Color(0xFF030305), surfaceVariant = Color(0xFF09090D),
     onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7),
-    onSurfaceVariant = Color(0xFF858590), primaryContainer = Color(0xFF15151B),
+    onSurfaceVariant = Color(0xFF858590), primaryContainer = Color(0xFF1D3448),
     outline = Color(0xFF292930),
 )
 
