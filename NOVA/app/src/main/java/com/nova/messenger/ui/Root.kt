@@ -242,15 +242,15 @@ fun TabsScreen(nav: NavHostController) {
         bottomBar = {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    tonalElevation = 2.dp, shadowElevation = 18.dp,
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    tonalElevation = 1.dp, shadowElevation = 10.dp,
                     modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)
                         .clip(RoundedCornerShape(28.dp))
                 ) {
                     Row(
-                        Modifier.border(1.dp, Color.White.copy(alpha=.20f), RoundedCornerShape(28.dp))
-                            .padding(horizontal = 6.dp, vertical = 7.dp),
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha=.28f), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
                     ) {
                         items.forEachIndexed { i, item ->
