@@ -5,7 +5,7 @@ on:
     branches:
       - nova-2.3.1
     paths:
-      - 'website/**'
+      - 'docs/**'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: website
+          path: docs
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
