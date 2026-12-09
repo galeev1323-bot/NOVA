@@ -54,12 +54,12 @@ fun ChatsTab(nav: NavHostController) {
     }
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start=20.dp,end=14.dp,top=18.dp,bottom=12.dp),
+            Modifier.fillMaxWidth().padding(start=20.dp,end=14.dp,top=14.dp,bottom=10.dp),
             verticalAlignment=Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("NOVA", fontSize=28.sp, fontWeight=FontWeight.ExtraBold, letterSpacing=(-0.8).sp)
-                Text("Сообщения", fontSize=12.sp, color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("NOVA", fontSize=27.sp, fontWeight=FontWeight.Bold, letterSpacing=(-0.6).sp)
+                Text("Мессенджер · на связи", fontSize=12.sp, color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Surface(
                 shape=CircleShape,
@@ -78,13 +78,13 @@ fun ChatsTab(nav: NavHostController) {
             ) { IconButton({ nav.navigate("settings/privacy") }) { Icon(Icons.Rounded.MoreVert, "Меню") } }
         }
         Surface(
-            Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp)
-                .border(1.dp, Color.White.copy(alpha=.18f), RoundedCornerShape(22.dp)),
-            shape=RoundedCornerShape(22.dp),
+            Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp)
+                .border(1.dp, Color.White.copy(alpha=.18f), RoundedCornerShape(16.dp)),
+            shape=RoundedCornerShape(16.dp),
             color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.48f),
             shadowElevation=8.dp
         ) {
-            Row(Modifier.padding(horizontal=10.dp), verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal=12.dp), verticalAlignment=Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Search, null, tint=MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.material3.TextField(
@@ -132,20 +132,16 @@ fun ChatsTab(nav: NavHostController) {
 @Composable
 private fun ChatRow(c: Chat, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal=5.dp, vertical=3.dp)
-            .clip(RoundedCornerShape(21.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha=.38f))
-            .border(1.dp, Color.White.copy(alpha=.10f), RoundedCornerShape(21.dp))
-            .clickable(onClick=onClick)
-            .padding(horizontal=12.dp,vertical=11.dp),
+        modifier.fillMaxWidth().clickable(onClick=onClick)
+            .padding(horizontal=14.dp, vertical=10.dp),
         verticalAlignment=Alignment.CenterVertically
     ) {
         Box {
-            Avatar(c.avatarUrl,c.title ?: "?",55.dp)
+            Avatar(c.avatarUrl,c.title ?: "?",52.dp)
             if(c.unread>0) Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).border(2.dp,MaterialTheme.colorScheme.background,CircleShape))
         }
         Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             Text(c.title ?: "Чат",fontWeight=FontWeight.SemiBold,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(c.lastBody ?: "Нет сообщений",color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=13.sp)
         }
