@@ -28,9 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.nova.messenger.data.*
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -62,6 +67,25 @@ fun ProfileTab(nav: NavHostController) {
     val snack = remember { SnackbarHostState() }
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { scope.launch { runCatching { Graph.chats.uploadAvatar(it) }.onFailure { e -> snack.showSnackbar(e.message ?: "Ошибка") } } }
+    }
+    val scanQr = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val raw = result.contents
+        if (!raw.isNullOrBlank()) {
+            scope.launch {
+                runCatching {
+                    val qr = Json.parseToJsonElement(raw).jsonObject
+                    val version = qr["v"]?.jsonPrimitive?.content
+                    val id = qr["id"]?.jsonPrimitive?.content
+                    val secret = qr["secret"]?.jsonPrimitive?.content
+                    if (version != "1" || id.isNullOrBlank() || secret.isNullOrBlank()) error("Это не QR-код входа NOVA Web")
+                    val response = Graph.client.functions.invoke("web-qr-auth", kotlinx.serialization.json.buildJsonObject {
+                        put("action", "confirm"); put("id", id); put("secret", secret)
+                    })
+                    if (response.status.value !in 200..299) error("Сервер не подтвердил вход")
+                    snack.showSnackbar("Вход на NOVA Web подтверждён")
+                }.onFailure { snack.showSnackbar(it.message ?: "Не удалось подтвердить QR-вход") }
+            }
+        }
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -98,6 +122,14 @@ fun ProfileTab(nav: NavHostController) {
                 SettingRow(Icons.Rounded.Block, "Чёрный список") { nav.navigate("settings/blocked") }
                 SettingRow(Icons.Rounded.DarkMode, "Тема приложения") { nav.navigate("settings/theme") }
                 SettingRow(Icons.Rounded.Security, "Безопасность") { nav.navigate("settings/security") }
+                SettingRow(Icons.Rounded.QrCodeScanner, "Войти на NOVA Web по QR") {
+                    scanQr.launch(ScanOptions().apply {
+                        setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                        setPrompt("Отсканируй QR-код на сайте NOVA")
+                        setBeepEnabled(false)
+                        setOrientationLocked(false)
+                    })
+                }
                 SettingRow(Icons.Rounded.AutoAwesome, "NOVA AI (демо)") { nav.navigate("ai") }
                 SettingRow(Icons.Rounded.WorkspacePremium, if (me?.isPremium == true) "Управление Premium" else "NOVA Premium") { nav.navigate("settings/premium") }
                 SettingRow(Icons.Rounded.Star, "Stars и подарки") { nav.navigate("stars") }
