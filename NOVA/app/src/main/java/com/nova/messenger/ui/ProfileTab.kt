@@ -76,9 +76,9 @@ fun ProfileTab(nav: NavHostController) {
                 runCatching {
                     val qr = Json.parseToJsonElement(raw).jsonObject
                     val version = qr["v"]?.jsonPrimitive?.content
-                    val id = qr["id"]?.jsonPrimitive?.content
-                    val secret = qr["secret"]?.jsonPrimitive?.content
-                    if (version != "1" || id.isNullOrBlank() || secret.isNullOrBlank()) error("Это не QR-код входа NOVA Web")
+                    val id = qr["id"]?.jsonPrimitive?.content ?: error("QR-код не содержит идентификатор сеанса")
+                    val secret = qr["secret"]?.jsonPrimitive?.content ?: error("QR-код не содержит секрет")
+                    if (version != "1") error("Это не QR-код входа NOVA Web")
                     val response = Graph.client.functions.invoke("web-qr-auth", kotlinx.serialization.json.buildJsonObject {
                         put("action", "confirm"); put("id", id); put("secret", secret)
                     })
