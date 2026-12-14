@@ -1,12 +1,8 @@
 name: Publish NOVA release
 
 on:
+  # Публикация релиза запускается только вручную после отдельного подтверждения.
   workflow_dispatch:
-  push:
-    branches:
-      - nova-2.5.0
-    tags:
-      - "v*"
 
 permissions:
   contents: write
