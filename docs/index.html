@@ -208,7 +208,10 @@
     .web-messenger{margin-top:24px;border:1px solid var(--stroke);border-radius:22px;overflow:hidden;background:var(--field)}
     .web-messenger-head{padding:16px 18px;border-bottom:1px solid var(--stroke);display:flex;justify-content:space-between;align-items:center;gap:12px}
     .web-messenger-body{display:grid;grid-template-columns:minmax(180px,260px) 1fr;min-height:420px}
-    .web-chat-list{border-right:1px solid var(--stroke);padding:10px;display:grid;align-content:start;gap:7px;max-height:560px;overflow:auto}
+    .web-chat-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--stroke)}
+    .web-new-chat{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--stroke)}
+    .web-new-chat .control{min-width:0;min-height:40px}
+    .web-chat-list{padding:10px;display:grid;align-content:start;gap:7px;max-height:510px;overflow:auto}
     .web-chat-item{border:1px solid transparent;border-radius:14px;padding:11px;text-align:left;background:transparent;color:var(--text);cursor:pointer}
     .web-chat-item.active{background:var(--glass-strong);border-color:var(--stroke)}
     .web-chat-item small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -221,7 +224,7 @@
     .web-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--stroke)}
     .web-send input{flex:1;min-width:0}
     .web-empty{color:var(--muted);padding:20px;text-align:center}
-    @media(max-width:680px){.web-messenger-body{grid-template-columns:1fr}.web-chat-list{border-right:0;border-bottom:1px solid var(--stroke);max-height:190px}.web-chat-view{min-height:360px}}
+    @media(max-width:680px){.web-messenger-body{grid-template-columns:1fr}.web-chat-side{border-right:0;border-bottom:1px solid var(--stroke)}.web-chat-list{max-height:190px}.web-chat-view{min-height:360px}}
     @media(max-width:680px){.account-form{grid-template-columns:1fr}.account-actions{align-items:stretch}.account-actions .btn{flex:1}}
     @media(prefers-reduced-motion:reduce){
       *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -337,7 +340,10 @@
           <div class="web-messenger" id="webMessenger">
             <div class="web-messenger-head"><b>NOVA Web · Чаты</b><button class="btn secondary small" type="button" id="reloadWebChats">Обновить</button></div>
             <div class="web-messenger-body">
-              <div class="web-chat-list" id="webChatList"><div class="web-empty">Загрузка чатов…</div></div>
+              <div class="web-chat-side">
+                <form class="web-new-chat" id="webNewChatForm"><input class="control" id="webNewChatUsername" maxlength="33" placeholder="@username" aria-label="Имя пользователя"><button class="btn small" type="submit">＋</button></form>
+                <div class="web-chat-list" id="webChatList"><div class="web-empty">Загрузка чатов…</div></div>
+              </div>
               <div class="web-chat-view">
                 <div class="web-chat-title" id="webChatTitle">Выбери чат</div>
                 <div class="web-messages" id="webMessages"><div class="web-empty">Сообщения появятся здесь.</div></div>
@@ -679,9 +685,15 @@
         const {data:chats,error}=await client.from("chats").select("id,is_group,title,avatar_url,created_at").in("id",ids).order("created_at",{ascending:false});
         if(error){list.replaceChildren(make("div","web-empty","Не удалось загрузить чаты: "+error.message));return;}
         list.replaceChildren();
+        const {data:others}=await client.from("chat_members").select("chat_id,user_id").in("chat_id",ids).neq("user_id",activeUser.id);
+        const otherIds=[...new Set((others||[]).map(x=>x.user_id))];
+        const {data:people}=otherIds.length?await client.from("profiles").select("id,username,display_name").in("id",otherIds):{data:[]};
+        const personById=new Map((people||[]).map(p=>[p.id,p]));
         for(const chat of chats||[]){
+          const other=(others||[]).find(x=>x.chat_id===chat.id);
+          const person=other?personById.get(other.user_id):null;
+          const name=chat.title||(person?.display_name|| (person?.username?"@"+person.username:"Личный диалог"));
           const item=make("button","web-chat-item"+(activeWebChatId===chat.id?" active":""));
-          const name=chat.title||"Личный диалог";
           item.append(make("b","",name),make("small","",chat.is_group?"Группа":"Личный чат"));
           item.type="button";item.addEventListener("click",()=>openWebChat(chat.id,name,item));
           list.append(item);
@@ -714,6 +726,20 @@
           target.append(renderWebMessage(payload.new));target.scrollTop=target.scrollHeight;
         }).subscribe();
       }
+      $("#webNewChatForm").addEventListener("submit",async event=>{
+        event.preventDefault();
+        const username=$("#webNewChatUsername").value.trim().replace(/^@/,"");
+        if(!/^[a-z0-9_]{3,32}$/i.test(username)){ $("#webChatTitle").textContent="Введи корректный @username (3–32 символа)."; return; }
+        const button=$("#webNewChatForm button");button.disabled=true;
+        const {data,error}=await client.rpc("create_direct_chat",{p_username:username});
+        button.disabled=false;
+        if(error){$("#webChatTitle").textContent="Не удалось создать чат: "+error.message;return;}
+        $("#webNewChatUsername").value="";
+        await loadWebChats();
+        const id=typeof data==="string"?data:data?.id;
+        const item=[...document.querySelectorAll(".web-chat-item")].find(x=>x.dataset.chatId===id);
+        if(item)item.click();
+      });
       $("#reloadWebChats").addEventListener("click",loadWebChats);
       $("#webSendForm").addEventListener("submit",async event=>{
         event.preventDefault();const body=$("#webMessageInput").value.trim();
