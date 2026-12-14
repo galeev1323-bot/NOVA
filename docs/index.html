@@ -663,7 +663,7 @@
               if(state.status==="approved"){
                 status.textContent="Подтверждено. Завершаем вход…";
                 const ticket=await qrRequest({action:"complete",id:started.id,browser_secret:started.browser_secret});
-                const {data,error}=await client.auth.verifyOtp({token_hash:ticket.token_hash,type:"magiclink"});
+                const {data,error}=await client.auth.verifyOtp({token_hash:ticket.token_hash,type:"email"});
                 if(error) throw error;
                 stopQrPolling(); await showProfile(data.user); return;
               }
