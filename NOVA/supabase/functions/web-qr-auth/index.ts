@@ -1,0 +1,104 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
+const encoder = new TextEncoder();
+const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+const randomSecret = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+};
+async function digest(value: string) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
+}
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+const serviceKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (!serviceKey) throw new Error("Supabase server secret is not configured");
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    const body = await req.json();
+    const action = String(body.action ?? "");
+    if (action === "start") {
+      // Opportunistic cleanup; old sessions are never valid for login.
+      await admin.from("web_login_sessions").delete().lt("expires_at", new Date(Date.now() - 86_400_000).toISOString());
+      const id = crypto.randomUUID();
+      const browserSecret = randomSecret();
+      const scanSecret = randomSecret();
+      const expiresAt = new Date(Date.now() + 120_000).toISOString();
+      const { error } = await admin.from("web_login_sessions").insert({
+        id, browser_secret_hash: await digest(browserSecret),
+        scan_secret_hash: await digest(scanSecret), expires_at: expiresAt,
+      });
+      if (error) throw error;
+      return reply({ id, browser_secret: browserSecret, qr: { v: 1, id, secret: scanSecret }, expires_at: expiresAt });
+    }
+    if (action === "status" || action === "complete") {
+      const id = String(body.id ?? "");
+      const browserSecret = String(body.browser_secret ?? "");
+      if (!uuid.test(id) || browserSecret.length < 32 || browserSecret.length > 128) return reply({ error: "Invalid session" }, 400);
+      const { data: row, error } = await admin.from("web_login_sessions")
+        .select("id,browser_secret_hash,status,magic_token_hash,expires_at").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!row || !safeEqual(row.browser_secret_hash, await digest(browserSecret))) return reply({ error: "Invalid session" }, 404);
+      if (new Date(row.expires_at).getTime() <= Date.now()) {
+        if (row.status !== "consumed" && row.status !== "expired") {
+          await admin.from("web_login_sessions").update({ status: "expired", magic_token_hash: null })
+            .eq("id", id).neq("status", "consumed");
+        }
+        return reply({ status: "expired" });
+      }
+      if (action === "status") return reply({ status: row.status });
+      if (row.status !== "approved" || !row.magic_token_hash) return reply({ error: "Session is not approved" }, 409);
+      return reply({ token_hash: row.magic_token_hash, type: "magiclink" });
+    }
+    if (action === "confirm") {
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      if (!accessToken) return reply({ error: "Sign in to NOVA first" }, 401);
+      const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+      if (authError || !authData.user?.email) return reply({ error: "Invalid NOVA session" }, 401);
+      const id = String(body.id ?? "");
+      const scanSecret = String(body.secret ?? "");
+      if (!uuid.test(id) || scanSecret.length < 32 || scanSecret.length > 128) return reply({ error: "Invalid QR code" }, 400);
+      const { data: row, error } = await admin.from("web_login_sessions")
+        .select("id,scan_secret_hash,status,expires_at").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!row || !safeEqual(row.scan_secret_hash, await digest(scanSecret))) return reply({ error: "QR code is invalid" }, 404);
+      if (row.status !== "pending" || new Date(row.expires_at).getTime() <= Date.now()) return reply({ error: "QR code has expired or was already used" }, 409);
+      const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
+        type: "magiclink", email: authData.user.email,
+      });
+      const tokenHash = linkData?.properties?.hashed_token;
+      if (linkError || !tokenHash) throw linkError ?? new Error("Could not create a one-time login token");
+      const { data: updated, error: updateError } = await admin.from("web_login_sessions")
+        .update({ status: "approved", user_id: authData.user.id, magic_token_hash: tokenHash, approved_at: new Date().toISOString() })
+        .eq("id", id).eq("status", "pending").gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return reply({ error: "QR code was already confirmed or expired" }, 409);
+      return reply({ status: "approved" });
+    }
+    return reply({ error: "Unknown action" }, 400);
+  } catch (error) {
+    console.error("web-qr-auth error", error);
+    return reply({ error: "QR sign-in temporarily unavailable" }, 500);
+  }
+});
