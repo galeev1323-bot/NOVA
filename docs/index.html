@@ -311,7 +311,18 @@
             </div>
             <p class="account-status" id="accountProfileStatus" role="status" aria-live="polite"></p>
           </form>
-          <p class="account-note">Профиль синхронизируется с базой NOVA. Чаты и отправка сообщений в браузере пока не реализованы.</p>
+          <p class="account-note">Профиль синхронизируется с базой NOVA.</p>
+          <div class="web-messenger" id="webMessenger">
+            <div class="web-messenger-head"><b>NOVA Web · Чаты</b><button class="btn secondary small" type="button" id="reloadWebChats">Обновить</button></div>
+            <div class="web-messenger-body">
+              <div class="web-chat-list" id="webChatList"><div class="web-empty">Загрузка чатов…</div></div>
+              <div class="web-chat-view">
+                <div class="web-chat-title" id="webChatTitle">Выбери чат</div>
+                <div class="web-messages" id="webMessages"><div class="web-empty">Сообщения появятся здесь.</div></div>
+                <form class="web-send" id="webSendForm"><input class="control" id="webMessageInput" maxlength="4000" autocomplete="off" placeholder="Написать сообщение…" disabled><button class="btn small" id="webSendButton" disabled>Отправить</button></form>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -344,7 +355,7 @@
     <div class="footer-links"><a href="#versions">Версии</a><a href="https://github.com/galeev1323-bot/NOVA">GitHub</a><a href="https://github.com/galeev1323-bot/NOVA/releases.atom">RSS</a><a href="#faq">Поддержка</a></div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <script>
     /* Настройки: endpoint подписки оставь пустым, пока не подключён почтовый сервис. */
     const CONFIG = {
@@ -597,6 +608,100 @@
         activeUser=null; authPanel.hidden=false; profilePanel.hidden=true;
         setStatus(authStatus,message||"Войди существующим аккаунтом NOVA или создай новый.");
       }
+      let activeWebChatId=null, webRealtimeChannel=null;
+      const edgeUrl=CONFIG.supabaseUrl+"/functions/v1/web-qr-auth";
+      async function qrRequest(payload, token) {
+        const headers={"Content-Type":"application/json","apikey":CONFIG.supabasePublishableKey};
+        if(token) headers.Authorization="Bearer "+token;
+        const response=await fetch(edgeUrl,{method:"POST",headers,body:JSON.stringify(payload),cache:"no-store"});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(result.error||"Ошибка QR-авторизации");
+        return result;
+      }
+      function stopQrPolling(){if(window.novaQrTimer){clearTimeout(window.novaQrTimer);window.novaQrTimer=null;}}
+      async function startQrLogin(){
+        const status=$("#qrLoginStatus"), canvas=$("#webQrCanvas"), button=$("#startQrLogin");
+        stopQrPolling(); button.disabled=true; status.textContent="Создаём QR-код…";
+        try {
+          const started=await qrRequest({action:"start"});
+          if(!window.QRCode) throw new Error("Не удалось загрузить генератор QR-кода");
+          await QRCode.toCanvas(canvas,JSON.stringify(started.qr),{width:152,margin:1,errorCorrectionLevel:"M"});
+          const deadline=Date.parse(started.expires_at);
+          status.textContent="Открой NOVA на телефоне и отсканируй код.";
+          const poll=async()=>{
+            try {
+              if(Date.now()>=deadline){status.textContent="Срок действия QR-кода истёк. Создай новый.";button.disabled=false;return;}
+              const state=await qrRequest({action:"status",id:started.id,browser_secret:started.browser_secret});
+              if(state.status==="approved"){
+                status.textContent="Подтверждено. Завершаем вход…";
+                const ticket=await qrRequest({action:"complete",id:started.id,browser_secret:started.browser_secret});
+                const {data,error}=await client.auth.verifyOtp({token_hash:ticket.token_hash,type:"magiclink"});
+                if(error) throw error;
+                stopQrPolling(); await showProfile(data.user); return;
+              }
+              if(state.status==="expired"||state.status==="consumed"){status.textContent="QR-код больше не действует.";button.disabled=false;return;}
+              window.novaQrTimer=setTimeout(poll,1800);
+            } catch(error){status.textContent=error.message||"Не удалось проверить QR-вход.";button.disabled=false;stopQrPolling();}
+          };
+          window.novaQrTimer=setTimeout(poll,1300);
+        } catch(error){status.textContent=error.message||"Не удалось создать QR-код.";button.disabled=false;}
+      }
+      $("#startQrLogin").addEventListener("click",startQrLogin);
+      async function loadWebChats(){
+        if(!activeUser)return;
+        const list=$("#webChatList"); list.replaceChildren(make("div","web-empty","Загружаем чаты…"));
+        const {data:members,error:memberError}=await client.from("chat_members").select("chat_id,role").eq("user_id",activeUser.id);
+        if(memberError){list.replaceChildren(make("div","web-empty","Не удалось загрузить список чатов: "+memberError.message));return;}
+        const ids=(members||[]).map(x=>x.chat_id);
+        if(!ids.length){list.replaceChildren(make("div","web-empty","Пока нет чатов. Создание новых диалогов подключим через защищённую серверную операцию."));return;}
+        const {data:chats,error}=await client.from("chats").select("id,is_group,title,avatar_url,created_at").in("id",ids).order("created_at",{ascending:false});
+        if(error){list.replaceChildren(make("div","web-empty","Не удалось загрузить чаты: "+error.message));return;}
+        list.replaceChildren();
+        for(const chat of chats||[]){
+          const item=make("button","web-chat-item"+(activeWebChatId===chat.id?" active":""));
+          const name=chat.title||"Личный диалог";
+          item.append(make("b","",name),make("small","",chat.is_group?"Группа":"Личный чат"));
+          item.type="button";item.addEventListener("click",()=>openWebChat(chat.id,name,item));
+          list.append(item);
+        }
+        if(!list.children.length)list.append(make("div","web-empty","Нет доступных чатов."));
+      }
+      function renderWebMessage(message){
+        const node=make("div","web-message"+(message.sender_id===activeUser.id?" mine":""));
+        node.append(document.createTextNode(message.body||""));
+        const time=make("small","",new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit"}).format(new Date(message.created_at)));
+        node.append(time);return node;
+      }
+      async function openWebChat(chatId,title,item){
+        activeWebChatId=chatId;
+        document.querySelectorAll(".web-chat-item").forEach(x=>x.classList.remove("active"));
+        item?.classList.add("active");
+        $("#webChatTitle").textContent=title;
+        $("#webMessages").replaceChildren(make("div","web-empty","Загружаем сообщения…"));
+        $("#webMessageInput").disabled=false;$("#webSendButton").disabled=false;
+        if(webRealtimeChannel){await client.removeChannel(webRealtimeChannel);webRealtimeChannel=null;}
+        const {data,error}=await client.from("messages").select("id,sender_id,body,created_at").eq("chat_id",chatId).order("created_at",{ascending:true}).limit(100);
+        const target=$("#webMessages");target.replaceChildren();
+        if(error){target.append(make("div","web-empty","Не удалось загрузить сообщения: "+error.message));return;}
+        (data||[]).forEach(m=>target.append(renderWebMessage(m)));
+        if(!target.children.length)target.append(make("div","web-empty","В этом чате пока нет сообщений."));
+        target.scrollTop=target.scrollHeight;
+        webRealtimeChannel=client.channel("nova-web-"+chatId).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"chat_id=eq."+chatId},payload=>{
+          if(activeWebChatId!==chatId)return;
+          const empty=target.querySelector(".web-empty");if(empty)empty.remove();
+          target.append(renderWebMessage(payload.new));target.scrollTop=target.scrollHeight;
+        }).subscribe();
+      }
+      $("#reloadWebChats").addEventListener("click",loadWebChats);
+      $("#webSendForm").addEventListener("submit",async event=>{
+        event.preventDefault();const body=$("#webMessageInput").value.trim();
+        if(!activeWebChatId||!body)return;
+        $("#webSendButton").disabled=true;
+        const {error}=await client.from("messages").insert({chat_id:activeWebChatId,sender_id:activeUser.id,body});
+        $("#webSendButton").disabled=false;
+        if(error){$("#webChatTitle").textContent="Не удалось отправить: "+error.message;return;}
+        $("#webMessageInput").value="";
+      });
       async function showProfile(user) {
         if(!user) return showSignedOut();
         activeUser=user; authPanel.hidden=true; profilePanel.hidden=false;
