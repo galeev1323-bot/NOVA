@@ -201,7 +201,7 @@
     .account-profile-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
     .account-note{margin:14px 0 0;color:var(--muted);font-size:12px}
     @media(max-width:680px){.account-form{grid-template-columns:1fr}.account-actions{align-items:stretch}.account-actions .btn{flex:1}}
-\n    @media(prefers-reduced-motion:reduce){
+    @media(prefers-reduced-motion:reduce){
       *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
       .reveal{opacity:1;transform:none}
     }
@@ -315,7 +315,8 @@
         </div>
       </div>
     </section>
-\n    <section class="section container" id="subscribe">
+
+    <section class="section container" id="subscribe">
       <div class="subscribe glass reveal">
         <div><span class="eyebrow">Не пропускай релизы</span><h2>Новости NOVA — на почту</h2><p>Подписка подключается через почтовый сервис проекта. Пока адрес сервиса не настроен, форма не отправляет и не сохраняет адрес.</p></div>
         <form class="subscribe-form" id="subscribeForm">
@@ -677,7 +678,9 @@
       if(error) showSignedOut("Не удалось проверить сессию: "+error.message);
       else if(data.session?.user) await showProfile(data.session.user);
     }
-\n    initNovaAccount();\n    loadReleases();
+
+    initNovaAccount();
+    loadReleases();
   </script>
 </body>
 </html>
