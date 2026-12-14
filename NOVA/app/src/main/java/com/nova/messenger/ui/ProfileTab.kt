@@ -31,6 +31,7 @@ import com.nova.messenger.data.*
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.functions.functions
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.Json
