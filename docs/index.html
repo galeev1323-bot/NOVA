@@ -200,6 +200,28 @@
     .account-profile-head h3{margin:0;font-size:21px}
     .account-profile-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
     .account-note{margin:14px 0 0;color:var(--muted);font-size:12px}
+    .qr-login{margin-top:18px;padding:18px;border:1px solid var(--stroke);border-radius:18px;background:var(--field)}
+    .qr-layout{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .qr-canvas{width:172px;height:172px;display:grid;place-items:center;padding:10px;background:#fff;border-radius:14px}
+    .qr-canvas canvas{max-width:100%;height:auto!important}
+    .qr-copy{flex:1;min-width:190px}
+    .web-messenger{margin-top:24px;border:1px solid var(--stroke);border-radius:22px;overflow:hidden;background:var(--field)}
+    .web-messenger-head{padding:16px 18px;border-bottom:1px solid var(--stroke);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .web-messenger-body{display:grid;grid-template-columns:minmax(180px,260px) 1fr;min-height:420px}
+    .web-chat-list{border-right:1px solid var(--stroke);padding:10px;display:grid;align-content:start;gap:7px;max-height:560px;overflow:auto}
+    .web-chat-item{border:1px solid transparent;border-radius:14px;padding:11px;text-align:left;background:transparent;color:var(--text);cursor:pointer}
+    .web-chat-item.active{background:var(--glass-strong);border-color:var(--stroke)}
+    .web-chat-item small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .web-chat-view{display:flex;flex-direction:column;min-width:0;min-height:420px}
+    .web-chat-title{padding:13px 16px;border-bottom:1px solid var(--stroke);font-weight:800}
+    .web-messages{flex:1;max-height:430px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:9px}
+    .web-message{max-width:min(78%,520px);padding:10px 13px;border-radius:15px;background:var(--glass-strong);border:1px solid var(--stroke);overflow-wrap:anywhere}
+    .web-message.mine{align-self:flex-end;background:#8875ff24}
+    .web-message small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+    .web-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--stroke)}
+    .web-send input{flex:1;min-width:0}
+    .web-empty{color:var(--muted);padding:20px;text-align:center}
+    @media(max-width:680px){.web-messenger-body{grid-template-columns:1fr}.web-chat-list{border-right:0;border-bottom:1px solid var(--stroke);max-height:190px}.web-chat-view{min-height:360px}}
     @media(max-width:680px){.account-form{grid-template-columns:1fr}.account-actions{align-items:stretch}.account-actions .btn{flex:1}}
     @media(prefers-reduced-motion:reduce){
       *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
