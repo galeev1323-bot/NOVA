@@ -187,7 +187,21 @@
       .subscribe-form .btn{width:100%}
       .unread-note{width:100%;margin-left:0}
     }
-    @media(prefers-reduced-motion:reduce){
+
+    .account-shell{padding:clamp(20px,4vw,34px);border-radius:var(--radius);max-width:820px;margin:0 auto}
+    .account-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .account-field{display:grid;gap:7px;color:var(--muted);font-size:13px;font-weight:700}
+    .account-field input,.account-field textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--stroke);border-radius:14px;background:var(--field);color:var(--text);outline:none}
+    .account-field textarea{min-height:104px;resize:vertical}
+    .account-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+    .account-status{min-height:24px;margin:0;color:var(--muted);font-size:13px;grid-column:1/-1}
+    .account-profile-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+    .account-avatar{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#101221;font-size:23px;font-weight:900}
+    .account-profile-head h3{margin:0;font-size:21px}
+    .account-profile-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+    .account-note{margin:14px 0 0;color:var(--muted);font-size:12px}
+    @media(max-width:680px){.account-form{grid-template-columns:1fr}.account-actions{align-items:stretch}.account-actions .btn{flex:1}}
+\n    @media(prefers-reduced-motion:reduce){
       *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
       .reveal{opacity:1;transform:none}
     }
@@ -197,7 +211,7 @@
   <header class="topbar glass">
     <a class="brand" href="#home" aria-label="NOVA — на главную"><span class="brand-mark">N</span>NOVA</a>
     <nav class="nav" id="mainNav" aria-label="Главная навигация">
-      <a href="#features">Возможности</a><a href="#versions">Версии</a><a href="#download">Скачать</a><a href="#faq">FAQ</a>
+      <a href="#features">Возможности</a><a href="#versions">Версии</a><a href="#account">Мой профиль</a><a href="#download">Скачать</a><a href="#faq">FAQ</a>
     </nav>
     <div class="nav-actions">
       <button class="icon-btn" id="themeToggle" type="button" aria-label="Переключить тему" title="Переключить тему">◐</button>
@@ -269,7 +283,39 @@
       </div>
     </section>
 
-    <section class="section container" id="subscribe">
+
+    <section class="section container" id="account">
+      <div class="section-head reveal"><span class="eyebrow">Единый аккаунт</span><h2>Твой профиль NOVA</h2><p class="section-lead">Вход через Supabase Auth. Профиль хранится в общей базе NOVA.</p></div>
+      <div class="account-shell glass reveal">
+        <div id="accountAuth">
+          <form class="account-form" id="accountForm">
+            <label class="account-field">Электронная почта<input id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+            <label class="account-field">Пароль<input id="accountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Не менее 8 символов" required></label>
+            <label class="account-field" style="grid-column:1/-1">Имя для профиля (при регистрации)<input id="accountDisplayName" type="text" maxlength="48" autocomplete="name" placeholder="Как тебя будут видеть в NOVA"></label>
+            <div class="account-actions">
+              <button class="btn" type="submit" id="accountSignIn">Войти</button>
+              <button class="btn secondary" type="button" id="accountSignUp">Создать аккаунт</button>
+            </div>
+            <p class="account-status" id="accountAuthStatus" role="status" aria-live="polite">Войди существующим аккаунтом NOVA или создай новый.</p>
+          </form>
+        </div>
+        <div id="accountProfile" hidden>
+          <div class="account-profile-head"><div class="account-avatar" id="accountAvatar">N</div><div><h3 id="accountProfileName">Профиль NOVA</h3><p id="accountProfileEmail"></p></div></div>
+          <form class="account-form" id="accountProfileForm">
+            <label class="account-field">Отображаемое имя<input id="profileDisplayName" type="text" maxlength="48" required></label>
+            <label class="account-field">Имя пользователя<input id="profileUsername" type="text" minlength="3" maxlength="32" autocomplete="username" required></label>
+            <label class="account-field" style="grid-column:1/-1">О себе<textarea id="profileBio" maxlength="140" placeholder="Расскажи немного о себе"></textarea></label>
+            <div class="account-actions">
+              <button class="btn" type="submit">Сохранить профиль</button>
+              <button class="btn secondary" type="button" id="accountSignOut">Выйти</button>
+            </div>
+            <p class="account-status" id="accountProfileStatus" role="status" aria-live="polite"></p>
+          </form>
+          <p class="account-note">Профиль синхронизируется с базой NOVA. Чаты и отправка сообщений в браузере пока не реализованы.</p>
+        </div>
+      </div>
+    </section>
+\n    <section class="section container" id="subscribe">
       <div class="subscribe glass reveal">
         <div><span class="eyebrow">Не пропускай релизы</span><h2>Новости NOVA — на почту</h2><p>Подписка подключается через почтовый сервис проекта. Пока адрес сервиса не настроен, форма не отправляет и не сохраняет адрес.</p></div>
         <form class="subscribe-form" id="subscribeForm">
@@ -300,7 +346,7 @@
   <script>
     /* Настройки: endpoint подписки оставь пустым, пока не подключён почтовый сервис. */
     const CONFIG = {
-      releasesUrl: "./releases.json",
+      releasesUrl: "./releases.json",\n      supabaseUrl: "https://dlnlkprkpgoljyehzkmv.supabase.co",\n      supabasePublishableKey: "sb_publishable_yYkvsL2asgm5dChWjs4pwQ_Y1JxxfoJ",
       subscribeEndpoint: "",
       githubReleases: "https://github.com/galeev1323-bot/NOVA/releases",
       atomFeed: "https://github.com/galeev1323-bot/NOVA/releases.atom"
@@ -530,7 +576,105 @@
     },{threshold:.12}):null;
     document.querySelectorAll(".reveal").forEach(el=>observer?observer.observe(el):el.classList.add("visible"));
     $("#year").textContent=new Date().getFullYear();
-    loadReleases();
+
+    async function initNovaAccount() {
+      const authPanel=$("#accountAuth"), profilePanel=$("#accountProfile");
+      const authStatus=$("#accountAuthStatus"), profileStatus=$("#accountProfileStatus");
+      if(!window.supabase?.createClient) {
+        authStatus.textContent="Не удалось загрузить клиент Supabase. Обнови страницу и попробуй снова.";
+        return;
+      }
+      const client=window.supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{
+        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+      });
+      let activeUser=null;
+      const setStatus=(node,message)=>{if(node) node.textContent=message||"";};
+      function showSignedOut(message) {
+        activeUser=null; authPanel.hidden=false; profilePanel.hidden=true;
+        setStatus(authStatus,message||"Войди существующим аккаунтом NOVA или создай новый.");
+      }
+      async function showProfile(user) {
+        if(!user) return showSignedOut();
+        activeUser=user; authPanel.hidden=true; profilePanel.hidden=false;
+        $("#accountProfileEmail").textContent=user.email||"";
+        setStatus(profileStatus,"Загружаем профиль…");
+        const {data,error}=await client.from("profiles")
+          .select("username,display_name,bio,is_premium")
+          .eq("id",user.id).maybeSingle();
+        if(error) {
+          setStatus(profileStatus,"Не удалось загрузить профиль: "+error.message);
+          return;
+        }
+        if(!data) {
+          setStatus(profileStatus,"Профиль ещё не создан. Выйди и войди снова; если проблема повторится, проверь триггер регистрации в Supabase.");
+          return;
+        }
+        $("#profileDisplayName").value=data.display_name||"";
+        $("#profileUsername").value=data.username||"";
+        $("#profileBio").value=data.bio||"";
+        $("#accountProfileName").textContent=data.display_name||"Профиль NOVA";
+        $("#accountAvatar").textContent=(data.display_name||data.username||"N").trim().charAt(0).toUpperCase();
+        setStatus(profileStatus,data.is_premium?"Аккаунт подключён · NOVA Premium":"Аккаунт подключён");
+      }
+      $("#accountForm").addEventListener("submit",async event=>{
+        event.preventDefault();
+        const email=$("#accountEmail").value.trim(),password=$("#accountPassword").value;
+        setStatus(authStatus,"Выполняется вход…");
+        const {data,error}=await client.auth.signInWithPassword({email,password});
+        if(error){setStatus(authStatus,"Не удалось войти: "+error.message);return;}
+        await showProfile(data.user);
+      });
+      $("#accountSignUp").addEventListener("click",async()=>{
+        const email=$("#accountEmail").value.trim(),password=$("#accountPassword").value;
+        const displayName=$("#accountDisplayName").value.trim();
+        if(!email||!password){setStatus(authStatus,"Укажи email и пароль для регистрации.");return;}
+        if(password.length<8){setStatus(authStatus,"Пароль должен содержать не менее 8 символов.");return;}
+        setStatus(authStatus,"Создаём аккаунт…");
+        const {data,error}=await client.auth.signUp({
+          email,password,
+          options:{data:{display_name:displayName||email.split("@")[0]},emailRedirectTo:window.location.origin+window.location.pathname}
+        });
+        if(error){setStatus(authStatus,"Не удалось создать аккаунт: "+error.message);return;}
+        if(data.session&&data.user){await showProfile(data.user);}
+        else {setStatus(authStatus,"Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт.");}
+      });
+      $("#accountProfileForm").addEventListener("submit",async event=>{
+        event.preventDefault();
+        if(!activeUser)return;
+        const displayName=$("#profileDisplayName").value.trim();
+        const username=$("#profileUsername").value.trim().toLowerCase();
+        const bio=$("#profileBio").value.trim();
+        if(!displayName){setStatus(profileStatus,"Укажи отображаемое имя.");return;}
+        if(!/^[a-z0-9_]{3,32}$/.test(username)){setStatus(profileStatus,"Username: 3–32 символа, латинские буквы, цифры и _.");return;}
+        setStatus(profileStatus,"Сохраняем профиль…");
+        const {data,error}=await client.from("profiles")
+          .update({display_name:displayName,username,bio})
+          .eq("id",activeUser.id)
+          .select("username,display_name,bio,is_premium").single();
+        if(error){
+          setStatus(profileStatus,error.code==="23505"?"Этот username уже занят. Выбери другой.":"Не удалось сохранить профиль: "+error.message);
+          return;
+        }
+        $("#accountProfileName").textContent=data.display_name;
+        $("#accountAvatar").textContent=(data.display_name||data.username).trim().charAt(0).toUpperCase();
+        setStatus(profileStatus,"Профиль сохранён и синхронизирован с NOVA.");
+      });
+      $("#accountSignOut").addEventListener("click",async()=>{
+        const {error}=await client.auth.signOut();
+        if(error){setStatus(profileStatus,"Не удалось выйти: "+error.message);return;}
+        showSignedOut("Ты вышел из аккаунта NOVA.");
+      });
+      client.auth.onAuthStateChange((event,session)=>{
+        window.setTimeout(()=>{
+          if(event==="SIGNED_OUT"||!session?.user) showSignedOut();
+          else if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED") showProfile(session.user);
+        },0);
+      });
+      const {data,error}=await client.auth.getSession();
+      if(error) showSignedOut("Не удалось проверить сессию: "+error.message);
+      else if(data.session?.user) await showProfile(data.session.user);
+    }
+\n    initNovaAccount();\n    loadReleases();
   </script>
 </body>
 </html>
