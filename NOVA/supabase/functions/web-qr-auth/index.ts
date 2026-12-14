@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
         .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
       if (consumeError) throw consumeError;
       if (!consumed) return reply({ error: "Login token was already used or expired" }, 409, origin);
-      return reply({ token_hash: tokenHash, type: "magiclink" }, 200, origin);
+      return reply({ token_hash: tokenHash, type: "email" }, 200, origin);
     }
 
     if (action === "confirm") {
