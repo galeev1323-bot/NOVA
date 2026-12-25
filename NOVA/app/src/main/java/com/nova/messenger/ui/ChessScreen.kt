@@ -63,6 +63,8 @@ fun ChessScreen(nav: NavHostController) {
     val board = remember(localFen) {
         Board().apply { if (localFen.isNotBlank()) loadFromFen(localFen) }
     }
+    // Legal moves are invariant for this FEN; compute once instead of once per square.
+    val legalMoves = remember(localFen) { board.legalMoves() }
     var selectedSquare by remember(selectedId, localFen) { mutableStateOf<Square?>(null) }
 
     Column(
@@ -268,7 +270,7 @@ fun ChessScreen(nav: NavHostController) {
                                 val piece = board.getPiece(square)
                                 val isSelected = selectedSquare == square
                                 val isLegalTarget = selectedSquare?.let { from ->
-                                    board.legalMoves().any { it.from == from && it.to == square }
+                                    legalMoves.any { it.from == from && it.to == square }
                                 } ?: false
                                 val light = ((rank + (file - 'A')) % 2 == 0)
                                 val base = if (light) Color(0xFFE8DCC7) else Color(0xFF78936A)
@@ -290,7 +292,7 @@ fun ChessScreen(nav: NavHostController) {
                                                      (board.sideToMove == Side.BLACK && piece.getPieceSide() == Side.BLACK))
                                                 if (ownPiece) selectedSquare = square
                                             } else {
-                                                val candidates = board.legalMoves().filter { it.from == from && it.to == square }
+                                                val candidates = legalMoves.filter { it.from == from && it.to == square }
                                                 val move = candidates.firstOrNull { it.promotion == Piece.WHITE_QUEEN || it.promotion == Piece.BLACK_QUEEN }
                                                     ?: candidates.firstOrNull()
                                                 if (move != null) {
