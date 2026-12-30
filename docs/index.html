@@ -10,6 +10,7 @@
   <meta property="og:description" content="Актуальная версия NOVA, история релизов и новости приложения.">
   <meta property="og:url" content="https://galeev1323-bot.github.io/NOVA/">
   <meta name="color-scheme" content="light dark">
+  <script>if(new URLSearchParams(location.search).get("web")==="1")document.documentElement.classList.add("web-mode");</script>
   <link rel="alternate" type="application/atom+xml" title="NOVA — релизы" href="https://github.com/galeev1323-bot/NOVA/releases.atom">
   <title>NOVA — мессенджер нового поколения</title>
   <style>
@@ -166,6 +167,17 @@
     .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
     .reveal.visible{opacity:1;transform:none}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .web-mode body{min-height:100vh}
+    .web-mode #home>.hero,.web-mode #home>#download,.web-mode #home>#versions,.web-mode #home>#features,.web-mode #home>#subscribe,.web-mode #home>#faq,.web-mode .footer{display:none!important}
+    .web-mode #account{display:block;min-height:calc(100vh - 90px);padding-top:38px}
+    .web-mode #account .section-head{margin-bottom:20px}
+    .web-mode #account .account-shell{max-width:1180px;min-height:70vh}
+    .web-mode .topbar{max-width:1180px}
+    .web-mode .nav{display:flex}
+    .web-mode .nav a:not([href*="web"]){display:none}
+    .web-mode .nav-actions>.btn{display:none}
+    .web-mode .web-messenger{margin-top:22px}
+    .web-mode .web-messenger-body{min-height:min(68vh,720px)}
     @media(max-width:850px){.nav{gap:14px}.hero{gap:25px;min-height:570px}.features{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:680px){
       .container{width:min(100% - 28px,560px)}
@@ -236,7 +248,7 @@
   <header class="topbar glass">
     <a class="brand" href="#home" aria-label="NOVA — на главную"><span class="brand-mark">N</span>NOVA</a>
     <nav class="nav" id="mainNav" aria-label="Главная навигация">
-      <a href="#features">Возможности</a><a href="#versions">Версии</a><a href="#account">Мой профиль</a><a href="#download">Скачать</a><a href="#faq">FAQ</a>
+      <a href="#features">Возможности</a><a href="#versions">Версии</a><a href="#account">Мой профиль</a><a href="./web/">NOVA Web</a><a href="#download">Скачать</a><a href="#faq">FAQ</a>
     </nav>
     <div class="nav-actions">
       <button class="icon-btn" id="themeToggle" type="button" aria-label="Переключить тему" title="Переключить тему">◐</button>
@@ -254,9 +266,10 @@
         <div class="actions">
           <a class="btn" href="#download">↓ Скачать NOVA</a>
           <a class="btn secondary" href="#versions">История версий</a>
+          <a class="btn secondary" href="./web/">Открыть NOVA Web ↗</a>
         </div>
         <div class="platforms" aria-label="Поддерживаемые платформы">
-          <span class="platform available">Android · APK</span><span class="platform soon">iOS · скоро</span><span class="platform soon">Windows · скоро</span><span class="platform soon">macOS · скоро</span><span class="platform soon">Web · скоро</span>
+          <span class="platform available">Android · APK</span><span class="platform soon">iOS · скоро</span><span class="platform soon">Windows · скоро</span><span class="platform soon">macOS · скоро</span><span class="platform available">Web · MVP</span>
         </div>
       </div>
       <div class="hero-visual reveal" aria-label="Предварительный вид интерфейса NOVA">
@@ -310,7 +323,7 @@
 
 
     <section class="section container" id="account">
-      <div class="section-head reveal"><span class="eyebrow">Единый аккаунт</span><h2>Твой профиль NOVA</h2><p class="section-lead">Вход через Supabase Auth. Профиль хранится в общей базе NOVA.</p></div>
+      <div class="section-head reveal"><span class="eyebrow">NOVA Web · Единый аккаунт</span><h2>Твой профиль и чаты</h2><p class="section-lead">Войди в NOVA, чтобы открыть веб-версию: профиль, список диалогов и сообщения синхронизируются через Supabase.</p></div>
       <div class="account-shell glass reveal">
         <div id="accountAuth">
           <form class="account-form" id="accountForm">
@@ -681,7 +694,7 @@
         const {data:members,error:memberError}=await client.from("chat_members").select("chat_id,role").eq("user_id",activeUser.id);
         if(memberError){list.replaceChildren(make("div","web-empty","Не удалось загрузить список чатов: "+memberError.message));return;}
         const ids=(members||[]).map(x=>x.chat_id);
-        if(!ids.length){list.replaceChildren(make("div","web-empty","Пока нет чатов. Создание новых диалогов подключим через защищённую серверную операцию."));return;}
+        if(!ids.length){list.replaceChildren(make("div","web-empty","Пока нет диалогов. Введи username собеседника выше, чтобы начать чат."));return;}
         const {data:chats,error}=await client.from("chats").select("id,is_group,title,avatar_url,created_at").in("id",ids).order("created_at",{ascending:false});
         if(error){list.replaceChildren(make("div","web-empty","Не удалось загрузить чаты: "+error.message));return;}
         list.replaceChildren();
@@ -693,7 +706,7 @@
           const other=(others||[]).find(x=>x.chat_id===chat.id);
           const person=other?personById.get(other.user_id):null;
           const name=chat.title||(person?.display_name|| (person?.username?"@"+person.username:"Личный диалог"));
-          const item=make("button","web-chat-item"+(activeWebChatId===chat.id?" active":""));
+          const item=make("button","web-chat-item"+(activeWebChatId===chat.id?" active":""));item.dataset.chatId=chat.id;
           item.append(make("b","",name),make("small","",chat.is_group?"Группа":"Личный чат"));
           item.type="button";item.addEventListener("click",()=>openWebChat(chat.id,name,item));
           list.append(item);
