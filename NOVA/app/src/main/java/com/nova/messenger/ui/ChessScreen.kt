@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece
@@ -47,11 +50,15 @@ fun ChessScreen(nav: NavHostController) {
         games = Graph.chats.myChessGames()
     }
 
-    LaunchedEffect(Unit) {
-        runCatching { refresh() }.onFailure { message = it.message ?: "Не удалось загрузить партии" }
-        while (true) {
-            delay(2500)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             runCatching { refresh() }
+                .onFailure { message = it.message ?: "Не удалось загрузить партии" }
+            while (true) {
+                delay(2500)
+                runCatching { refresh() }
+            }
         }
     }
 
