@@ -115,7 +115,14 @@ fun ChatsTab(nav: NavHostController) {
         LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(start=9.dp,end=9.dp,bottom=14.dp)) {
             items(shown,key={it.id}) { chat ->
                 Column {
-                    ChatRow(chat, Modifier.animateItem()) { nav.navigate("chat/${chat.id}") }
+                    ChatRow(
+                        chat,
+                        Modifier.animateItem(
+                            fadeInSpec = tween(180, easing = FastOutSlowInEasing),
+                            fadeOutSpec = tween(130, easing = FastOutSlowInEasing),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
+                        ),
+                    ) { nav.navigate("chat/${chat.id}") }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f), modifier = Modifier.padding(start = 80.dp, end = 14.dp))
                 }
             }
