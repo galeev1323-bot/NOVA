@@ -174,6 +174,27 @@ fun ChatBackground(theme: String, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(colors, Offset(off, 0f), Offset(off + 900f, 1400f))), content = content)
 }
 
+@Composable
+private fun TypingIndicator() {
+    val transition = rememberInfiniteTransition(label = "typing-dots")
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        repeat(3) { index ->
+            val y by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = -3f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(460, delayMillis = index * 110, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "typing-dot-$index",
+            )
+            Box(
+                Modifier.offset(y = y.dp).size(4.dp).clip(CircleShape).background(Cyan)
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(chatId: String, nav: NavHostController) {
@@ -217,7 +238,11 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
                         chat?.isGroup == true -> "группа"
                         else -> statusText(vm.peer)
                     }
-                    Text(sub, fontSize = 11.sp, color = if (vm.typing || sub == "в сети") Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
+                    AnimatedContent(targetState = vm.typing, label = "chat-presence",
+                        transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(100)) }) { isTyping ->
+                        if (isTyping) TypingIndicator()
+                        else Text(sub, fontSize = 11.sp, color = if (sub == "в сети") Cyan else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 if (chat?.isGroup == false) {
                     var menu by remember { mutableStateOf(false) }
@@ -233,7 +258,12 @@ fun ChatScreen(chatId: String, nav: NavHostController) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(items, key = { it.m.id }) { ui ->
                     val mine = ui.m.senderId == vm.myId
-                    Bubble(ui, mine, chat?.isGroup == true, vm.names[ui.m.senderId], Modifier.animateItem(), premium,
+                    Bubble(ui, mine, chat?.isGroup == true, vm.names[ui.m.senderId],
+                        Modifier.animateItem(
+                            fadeInSpec = tween(180, easing = FastOutSlowInEasing),
+                            fadeOutSpec = tween(130, easing = FastOutSlowInEasing),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
+                        ), premium,
                         onLong = { sheet = ui }, onReact = { e -> vm.react(ui.m, e, ui.mine) })
                 }
             }
@@ -389,9 +419,24 @@ private fun Bubble(ui: MsgUi, mine: Boolean, group: Boolean, sender: Profile?, m
             }
             if (ui.reactions.isNotEmpty()) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ui.reactions.forEach { (e, n) ->
-                    Text("$e $n", fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp))
-                        .background(if (ui.mine == e) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                        .clickable { onReact(e) }.padding(horizontal = 8.dp, vertical = 3.dp))
+                    key(e) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(10.dp))
+                                .background(if (ui.mine == e) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                                .clickable { onReact(e) }.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(e, fontSize = 13.sp)
+                            AnimatedContent(
+                                targetState = n,
+                                transitionSpec = {
+                                    (fadeIn(tween(150)) + scaleIn(initialScale = .75f, animationSpec = tween(180))) togetherWith
+                                        fadeOut(tween(100))
+                                },
+                                label = "reaction-count",
+                            ) { count -> Text(" $count", fontSize = 13.sp) }
+                        }
+                    }
                 }
             }
         }
