@@ -229,10 +229,14 @@
     .web-chat-item small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .web-chat-view{display:flex;flex-direction:column;min-width:0;min-height:420px}
     .web-chat-title{padding:13px 16px;border-bottom:1px solid var(--stroke);font-weight:800}
-    .web-messages{flex:1;max-height:430px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:9px}
-    .web-message{max-width:min(78%,520px);padding:10px 13px;border-radius:15px;background:var(--glass-strong);border:1px solid var(--stroke);overflow-wrap:anywhere}
+    .web-messages{flex:1;max-height:430px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+    .web-messages.chat-enter{animation:web-chat-enter 220ms cubic-bezier(.22,1,.36,1) both}
+    .web-message{max-width:min(78%,520px);padding:10px 13px;border-radius:15px;background:var(--glass-strong);border:1px solid var(--stroke);overflow-wrap:anywhere;transform-origin:bottom}
+    .web-message.web-message-enter{animation:web-message-enter 200ms cubic-bezier(.22,1,.36,1) both}
     .web-message.mine{align-self:flex-end;background:#8875ff24}
     .web-message small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+    @keyframes web-message-enter{from{opacity:0;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes web-chat-enter{from{opacity:.72;transform:translate3d(0,5px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
     .web-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--stroke)}
     .web-send input{flex:1;min-width:0}
     .web-empty{color:var(--muted);padding:20px;text-align:center}
@@ -650,6 +654,24 @@
         setStatus(authStatus,message||"Войди существующим аккаунтом NOVA или создай новый.");
       }
       let activeWebChatId=null, webRealtimeChannel=null;
+      let chatEnterFrame=0;
+      const prefersReducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function animateChatEntry(target){
+        if(prefersReducedMotion)return;
+        if(chatEnterFrame) cancelAnimationFrame(chatEnterFrame);
+        target.classList.remove("chat-enter");
+        chatEnterFrame=requestAnimationFrame(()=>{
+          target.classList.add("chat-enter");
+          chatEnterFrame=0;
+        });
+      }
+      function isNearChatBottom(target){
+        return target.scrollHeight-target.scrollTop-target.clientHeight<96;
+      }
+      function scrollChatToBottom(target, smooth=true){
+        if(prefersReducedMotion||!smooth){target.scrollTop=target.scrollHeight;return;}
+        target.scrollTo({top:target.scrollHeight,behavior:"smooth"});
+      }
       const edgeUrl=CONFIG.supabaseUrl+"/functions/v1/web-qr-auth";
       async function qrRequest(payload, token) {
         const headers={"Content-Type":"application/json","apikey":CONFIG.supabasePublishableKey};
@@ -714,7 +736,7 @@
         if(!list.children.length)list.append(make("div","web-empty","Нет доступных чатов."));
       }
       function renderWebMessage(message){
-        const node=make("div","web-message"+(message.sender_id===activeUser.id?" mine":""));
+        const node=make("div","web-message web-message-enter"+(message.sender_id===activeUser.id?" mine":""));
         node.append(document.createTextNode(message.body||""));
         const time=make("small","",new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit"}).format(new Date(message.created_at)));
         node.append(time);return node;
@@ -729,14 +751,17 @@
         if(webRealtimeChannel){await client.removeChannel(webRealtimeChannel);webRealtimeChannel=null;}
         const {data,error}=await client.from("messages").select("id,sender_id,body,created_at").eq("chat_id",chatId).order("created_at",{ascending:true}).limit(100);
         const target=$("#webMessages");target.replaceChildren();
+        animateChatEntry(target);
         if(error){target.append(make("div","web-empty","Не удалось загрузить сообщения: "+error.message));return;}
         (data||[]).forEach(m=>target.append(renderWebMessage(m)));
         if(!target.children.length)target.append(make("div","web-empty","В этом чате пока нет сообщений."));
-        target.scrollTop=target.scrollHeight;
+        scrollChatToBottom(target,false);
         webRealtimeChannel=client.channel("nova-web-"+chatId).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"chat_id=eq."+chatId},payload=>{
           if(activeWebChatId!==chatId)return;
+          const shouldFollow=isNearChatBottom(target);
           const empty=target.querySelector(".web-empty");if(empty)empty.remove();
-          target.append(renderWebMessage(payload.new));target.scrollTop=target.scrollHeight;
+          target.append(renderWebMessage(payload.new));
+          if(shouldFollow)scrollChatToBottom(target,true);
         }).subscribe();
       }
       $("#webNewChatForm").addEventListener("submit",async event=>{
