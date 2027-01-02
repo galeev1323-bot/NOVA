@@ -52,7 +52,7 @@ fun NovaRoot() {
     }
     AnimatedContent(
         stage, label = "stage",
-        transitionSpec = { (fadeIn(tween(500)) + scaleIn(tween(500), initialScale = 0.96f)) togetherWith fadeOut(tween(300)) },
+        transitionSpec = { (fadeIn(tween(240)) + scaleIn(tween(240), initialScale = 0.985f)) togetherWith fadeOut(tween(180)) },
     ) { s ->
         when (s) {
             "welcome" -> WelcomeClockScreen(onStart = { welcomeDone = true })
@@ -212,10 +212,10 @@ fun MainNav() {
     LaunchedEffect(pending) { pending?.let { nav.navigate("chat/$it"); Graph.pendingChatId = null } }
     NavHost(
         nav, "tabs",
-        enterTransition = { slideInHorizontally(tween(320)) { it / 3 } + fadeIn(tween(320)) },
-        exitTransition = { slideOutHorizontally(tween(320)) { -it / 4 } + fadeOut(tween(200)) },
-        popEnterTransition = { slideInHorizontally(tween(320)) { -it / 4 } + fadeIn(tween(320)) },
-        popExitTransition = { slideOutHorizontally(tween(320)) { it / 3 } + fadeOut(tween(200)) },
+        enterTransition = { slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(220)) },
+        exitTransition = { slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 5 } + fadeOut(tween(160)) },
+        popEnterTransition = { slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { -it / 5 } + fadeIn(tween(220)) },
+        popExitTransition = { slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(160)) },
     ) {
         composable("tabs") { TabsScreen(nav) }
         composable("chat/{id}") { ChatScreen(it.arguments!!.getString("id")!!, nav) }
